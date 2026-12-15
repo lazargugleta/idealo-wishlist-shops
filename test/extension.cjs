@@ -69,6 +69,19 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     assert.match(labels[1],/1\.005,99/);
     assert.equal(await badges.nth(1).locator('a').getAttribute('href'),'/preisvergleich/OffersOfProduct/210000001.html#offerlist-head');
     assert.match(labels[2],/Kein Gesamtpreis/);
+    assert.deepEqual(await badges.first().locator('a').allTextContents(),['Alle Angebote','Zum Shop']);
+    assert.equal(await badges.first().evaluate(b=>getComputedStyle(b).backgroundColor),'rgb(255, 255, 255)');
+    const layout=await badges.evaluateAll(nodes=>[nodes[0],nodes[1]].map(b=>{
+      const actions=b.querySelector('.isw-actions');
+      return [b.offsetHeight, actions.getBoundingClientRect().top-b.getBoundingClientRect().top];
+    }));
+    assert.deepEqual(layout[0],layout[1],'Coupon and non-coupon card actions must align');
+    await page.setViewportSize({width:375,height:760});
+    assert.ok(await page.locator('#isw').evaluate(el=>el.scrollWidth<=el.clientWidth));
+    if (process.env.WISH_CSS) {
+      assert.ok(await badges.first().evaluate(el=>el.scrollWidth<=el.clientWidth));
+    }
+    await page.setViewportSize({width:1280,height:720});
     assert.equal(await badges.first().locator('.isw-shop').getAttribute('href'),base+shopPath('Marktplatz',210000000));
     assert.equal(await badges.nth(1).locator('.isw-shop').count(),0);
     await page.locator('#isw input').check();

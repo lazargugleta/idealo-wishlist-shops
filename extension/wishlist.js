@@ -24,8 +24,7 @@
     </select>
     <select aria-label="Nach günstigstem Shop filtern"></select>
     <label><input type="checkbox"> Nach Shop gruppieren</label>
-    <button type="button">Shops prüfen</button>
-    <span>Wähle Produkte mit „Auswählen“ und berechne den gemeinsamen Versand im Warenkorb. Die Karten zeigen Einzelpreise.</span>`;
+    <button type="button">Shops prüfen</button>`;
   const [basis, filter] = bar.querySelectorAll('select');
   const group = bar.querySelector('input');
   const status = bar.querySelector('small');
@@ -101,34 +100,43 @@
         continue;
       }
       const seller = document.createElement('strong');
-      seller.textContent = name;
+      seller.textContent = name.replace(/ · Amazon Marketplace$/i, ' · Amazon');
+      seller.title = name;
       const amount = document.createElement('span');
-      amount.textContent = pretty.format(offer[basis.value] / 100) +
-        (basis.value === 'total' ? ' inkl. Versand' : ' zzgl. Versand') +
-        (offer.coupon ? ' · Gutschein' : '');
-      badge.title = name + ' · ' + amount.textContent + ' · ' +
+      const price = document.createElement('b');
+      price.textContent = pretty.format(offer[basis.value] / 100);
+      amount.append(price, basis.value === 'total' ? ' inkl. Versand' : ' zzgl. Versand');
+      badge.title = name + ' · ' + amount.textContent + (offer.coupon ? ' · Gutschein' : '') + ' · ' +
         new Date(cache.get(id).time).toLocaleTimeString('de-AT');
       badge.append(seller, amount);
-      if (offer.shopUrl && !badge.closest('a')) {
-        const shop = document.createElement('a');
-        shop.href = offer.shopUrl;
-        shop.target = '_blank';
-        shop.rel = 'noopener';
-        shop.className = 'isw-shop';
-        shop.textContent = 'Zum Shop ↗';
-        shop.setAttribute('aria-label', 'Zum Shop · ' + name + ' · ' + (card.querySelector('img')?.alt || id));
-        shop.onclick = e => e.stopPropagation();
-        badge.append(shop);
+      if (offer.coupon) {
+        const coupon = document.createElement('small');
+        coupon.textContent = 'Gutschein';
+        badge.append(coupon);
       }
-      if (path && !badge.closest('a')) {
+      if (badge.closest('a')) continue;
+      const actions = document.createElement('div');
+      actions.className = 'isw-actions';
+      actions.onclick = e => e.stopPropagation();
+      badge.append(actions);
+      if (path) {
         const link = document.createElement('a');
         link.href = path + '#offerlist-head';
         link.target = '_blank';
         link.rel = 'noopener';
         link.setAttribute('aria-label', 'Angebote bei idealo ansehen · ' + name);
-        link.textContent = '↗';
-        link.onclick = e => e.stopPropagation();
-        badge.append(link);
+        link.textContent = 'Alle Angebote';
+        actions.append(link);
+      }
+      if (offer.shopUrl) {
+        const shop = document.createElement('a');
+        shop.href = offer.shopUrl;
+        shop.target = '_blank';
+        shop.rel = 'noopener';
+        shop.className = 'isw-shop';
+        shop.textContent = 'Zum Shop';
+        shop.setAttribute('aria-label', 'Zum Shop · ' + name + ' · ' + (card.querySelector('img')?.alt || id));
+        actions.append(shop);
       }
     }
     const pending = entries.some(e => e.id && (!cache.has(e.id) || failed.has(e.id)));
