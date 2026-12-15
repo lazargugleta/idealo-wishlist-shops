@@ -1,0 +1,62 @@
+'use strict';
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const {pathToFileURL} = require('node:url');
+const {chromium} = require(process.env.PWCORE || 'playwright-core');
+
+(async () => {
+  const browser = await chromium.launch({channel:'chromium', headless:true});
+  try {
+    const page = await browser.newPage({reducedMotion:'reduce'});
+    page.setDefaultTimeout(5000);
+    const errors = [];
+    page.on('pageerror', e => errors.push(e.message));
+    page.on('requestfailed', r => errors.push(r.url()));
+    await page.goto(process.env.SITE_URL || pathToFileURL(path.resolve('dist/site/index.html')).href);
+    await page.evaluate(() => document.fonts.ready);
+    for (const width of [320,390,768,1024,1440]) {
+      await page.setViewportSize({width,height:850});
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);
+      const saved = await page.locator('.saved').boundingBox();
+      const total = await page.locator('.total div').boundingBox();
+      assert.ok(saved.x + saved.width < total.x, 'Overlapping totals at ' + width);
+    }
+
+    const items = page.getByRole('checkbox');
+    const totals = ['0.00','135.95','64.80','200.75','255.95','378.00','320.75','442.80'];
+    for (const [mask, total] of totals.entries()) {
+      for (let i=0; i<3; i++) await items.nth(i).setChecked(Boolean(mask & (1 << i)));
+      assert.equal(await page.textContent('#total'), '€' + total);
+      assert.equal(await page.textContent('#saving'), (mask & 5) === 5 ? '€13.90' : '€0.00');
+    }
+
+    for (const width of [390,1280]) {
+      await page.setViewportSize({width,height:850});
+      for (const name of ['chrome','firefox','edge']) {
+        await page.locator('[data-browser=' + name + ']').click();
+        const dialog = page.getByRole('dialog');
+        assert.ok(await dialog.isVisible());
+        const url = new URL(await dialog.locator('#zip').getAttribute('href'));
+        assert.equal(url.host, 'github.com');
+        assert.ok(url.pathname.includes(name === 'firefox' ? '-Firefox-' : '-Chrome-'));
+        assert.match(await dialog.innerText(), new RegExp(name, 'i'));
+        await page.keyboard.press('Escape');
+        assert.ok(!await dialog.isVisible());
+      }
+    }
+
+    for (const step of await page.locator('.step').all()) {
+      await step.click();
+      assert.equal(await step.getAttribute('aria-pressed'), 'true');
+      const img = page.locator('.screen img');
+      assert.equal(await img.getAttribute('src'), await step.getAttribute('data-image') + '.png');
+      await img.evaluate(el => el.decode());
+    }
+    for (const summary of await page.locator('summary').all()) await summary.click();
+    assert.equal(await page.locator('details[open]').count(), 5);
+    assert.deepEqual(errors, []);
+    console.log('Passed website layouts, eight baskets, browser guides, screenshots and FAQ.');
+  } finally {
+    await browser.close();
+  }
+})().catch(error => { console.error(error); process.exitCode = 1; });

@@ -1,5 +1,7 @@
 # Idealo development notes
 
+- Chromium can reject cross-origin font preloads from a local file URL. Use the local CSS font declaration for the offline website tests.
+
 - On Windows, Firefox child processes can hold temporary test profile files briefly after the main process exits. Wait for them to release their handles before cleaning up a test profile.
 
 - The public idealo.at site can return HTTP 403 to command-line and headless clients. Test the same-origin request in Chrome. Pause on access errors and respect rate limits.

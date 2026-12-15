@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 170 184" fill="none">
+ <defs>
+  <linearGradient id="face" x1="20" x2="105" y1="55" y2="168" gradientUnits="userSpaceOnUse">
+   <stop stop-color="#bfe7ff"/><stop offset=".18" stop-color="#77baff"/><stop offset=".53" stop-color="#3581fe"/><stop offset=".92" stop-color="#1950ec"/><stop offset="1" stop-color="#1742d3"/>
+  </linearGradient>
+  <linearGradient id="side" x2=".95" y2=".1"><stop stop-color="#99cdff"/><stop offset=".35" stop-color="#2a71fb"/><stop offset="1" stop-color="#0430b8"/></linearGradient>
+  <linearGradient id="handle"><stop stop-color="#c1ecff"/><stop offset=".4" stop-color="white"/><stop offset="1" stop-color="#9ed6ff"/></linearGradient>
+  <linearGradient id="heart" x2=".8" y2="1"><stop stop-color="white"/><stop offset=".65" stop-color="#fff"/><stop offset="1" stop-color="#c2e1ff"/></linearGradient>
+  <filter id="shadow" x="-.4" y="-.4" width="1.8" height="2"><feDropShadow dx="1" dy="4" stdDeviation="3" flood-color="#002eb5" flood-opacity=".5"/></filter>
+ </defs>
+ <path d="M75 53V39C75 5 125 2 125 41V54" stroke="#6998ee" stroke-width="10" stroke-linecap="round"/>
+ <path d="M26 56Q26 47 37 46L130 38Q145 37 146 52L162 135Q164 151 151 155L126 168Z" fill="url(#side)" stroke="#92c8ff"/>
+ <path d="M27 58Q27 48 39 48L124 43Q137 43 136 57L137 151Q137 168 124 169L21 164Q7 163 10 147Z" fill="url(#face)" stroke="#a8d7ff" stroke-width="1.4"/>
+ <path d="M29 60Q29 50 40 50L124 45" stroke="white" opacity=".6" stroke-width="2.5" stroke-linecap="round"/>
+ <g filter="url(#shadow)">
+  <path d="M56 62V43C56 2 109 1 109 41V59" stroke="url(#handle)" stroke-width="11" stroke-linecap="round"/>
+  <path d="M76 134C65 126 45 110 46 99C47 83 65 79 76 92C90 76 107 83 107 99C107 111 86 128 76 134" fill="url(#heart)"/>
+ </g>
+</svg>
