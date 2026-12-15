@@ -31,8 +31,10 @@ h1 span{background:linear-gradient(95deg,#eff8ff,#97caff);background-clip:text;c
 .pitch p{font-size:clamp(1.05rem,1.35vw,1.25rem);max-width:26.4em;line-height:1.58;color:#e3edff;letter-spacing:-.013em;text-wrap:pretty}
 .sites{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.55rem 1.15rem;margin:1.35rem 0 0;font-weight:600}
 .sites dt{font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:#b9daff}
-.sites dd{display:flex;flex-wrap:wrap;gap:.3em 0;margin:0}
-.sites span+span:before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:#91c8ff;vertical-align:middle;margin:0 .65em .16em}
+.sites dd{display:flex;flex-wrap:wrap;gap:.3em 1.15em;margin:0}
+.sites a{display:inline-flex;align-items:center;gap:.4em;min-height:1.9rem;border-radius:4px}
+.sites a:hover,.sites a:focus-visible{text-decoration:underline;text-underline-offset:.2em}
+.sites img{width:1.35em;height:1.35em;border-radius:24%;box-shadow:0 0 0 1px #ffffff38}
 .actions{gap:14px;margin-top:1.8rem}
 .primary{color:#084fdc;background:white;box-shadow:0 6px 18px #01114124}
 .primary:hover{transform:translateY(-2px);background:#eff7ff}
@@ -111,6 +113,8 @@ dialog p{font-size:.925rem}
   .wrap{width:94%}
   .hero{grid-template-columns:49% 51%}
   .pitch{padding-left:4vw}
+  .sites{font-size:clamp(.85rem,1.42vw,.95rem);column-gap:.65rem}
+  .sites dd{column-gap:.8em}
   .demo{width:77%;padding:1.35rem 1.15rem}
   .bag{width:27%;top:-12%;right:-9%}
   .saved{padding:.8rem 1rem;left:-15%;bottom:-1.85rem}
@@ -124,7 +128,7 @@ dialog p{font-size:.925rem}
 @media(max-width:950px){
   .hero{grid-template-columns:1fr;text-align:center;padding:0 1.2rem;background:radial-gradient(ellipse at 70% 76%,#5caaff 0%,#115dfe 33%,transparent 68%),linear-gradient(130deg,#061d57,#004fc4)}
   .pitch{padding:3.3rem 0 0}
-  .sites{width:fit-content;margin-inline:auto;text-align:left}
+  .sites{width:fit-content;margin-inline:auto;text-align:left;font-size:1rem}
   .badge,.pitch p{margin-inline:auto}
   .actions{justify-content:center;margin-top:1.55rem}
   h1{font-size:clamp(3.2rem,8vw,4.4rem);margin:1.25rem 0 1rem}
@@ -151,9 +155,9 @@ dialog p{font-size:.925rem}
   .github{font-size:.88rem;padding:.54rem .95rem;gap:.45rem}
   .hero{border-radius:24px;padding:0 1rem}
   .pitch{padding-top:2.55rem}
-  .sites{grid-template-columns:1fr;text-align:center;gap:.3rem;font-size:clamp(.85rem,3.8vw,1rem)}
-  .sites dd{justify-content:center}
-  .sites dt:not(:first-child){margin-top:.45rem}
+  .sites{grid-template-columns:auto auto;grid-template-rows:auto 1fr;grid-auto-flow:column;align-items:start;gap:.3rem 9vw;font-size:clamp(.925rem,4vw,1rem)}
+  .sites dd{flex-direction:column;align-items:start;gap:0}
+  .sites a{min-height:2.2rem}
   h1{font-size:clamp(2.35rem,11.3vw,3.8rem)}
   .pitch p{font-size:1rem;line-height:1.5;max-width:23rem}
   .actions{gap:.6rem;flex-wrap:wrap}
