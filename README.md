@@ -1,5 +1,7 @@
 # Idealo Wishlist Shops
 
+[Try the interactive demo and get the extension](https://wishlist-shops.vercel.app/)
+
 Compare sellers on your [idealo.at wishlist](https://www.idealo.at/wishlist/at). Select several items to find a cheaper basket including delivery to Austria. The screenshots use fictional products, shops and prices.
 
 ## Install
@@ -64,6 +66,8 @@ Use **Aktualisieren** for fresh offers. If Idealo limits access, pause and wait.
 Run `node test/basket.cjs` and `node test/extension.cjs`. The latter uses Playwright Core and Chromium with local sample data. Set `PWCORE` to the installed module directory if needed.
 
 Run `node build-firefox.cjs` to create `dist/firefox` from the shared source. Use `web-ext lint --source-dir dist/firefox` and `web-ext build --source-dir dist/firefox` to validate and package it.
+
+Run `node scripts/build-site.cjs` to assemble the [website](site/) in `dist/site`. Run `node test/site.cjs` to check the demo and browser guides. The website uses the same basket calculator as the extension, [Inter](https://github.com/rsms/inter) under the [SIL Open Font License](site/Inter-LICENSE.txt), and [browser logos](https://github.com/alrra/browser-logos) that belong to their respective owners.
 
 For store updates, see the [release guide](docs/releases.md).
 
