@@ -1,0 +1,131 @@
+name: Test and release
+on:
+  pull_request:
+  push:
+    branches: [main]
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      store:
+        description: Check credentials without submitting an update
+        type: choice
+        options: [both, firefox, edge]
+        default: both
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - name: Check release tag and history
+        if: github.event_name == 'release'
+        run: |
+          version=$(node -p "require('./extension/manifest.json').version")
+          [[ "$GITHUB_REF" == "refs/tags/v$version" && "$version" != 1.6.0 ]]
+          git merge-base --is-ancestor HEAD origin/main
+      - name: Test basket and Edge submission logic
+        run: |
+          node test/basket.cjs
+          node --test test/publish-edge.cjs
+      - name: Test extension in Chromium with offline fixtures
+        run: |
+          npm install --prefix "$RUNNER_TEMP/test" --ignore-scripts playwright-core@1.64.0
+          export PWCORE="$RUNNER_TEMP/test/node_modules/playwright-core"
+          node "$PWCORE/cli.js" install --with-deps chromium --no-shell
+          node test/extension.cjs
+      - name: Build and lint store packages
+        run: |
+          node build-firefox.cjs
+          npx --yes web-ext@10.10.0 lint --source-dir dist/firefox --warnings-as-errors
+          (cd dist/firefox && zip -Xq ../firefox.zip *)
+          (cd extension && zip -Xq ../dist/edge.zip *)
+          git archive --format=zip -o dist/source.zip HEAD extension build-firefox.cjs README.md LICENSE PRIVACY.md docs
+          for package in dist/{firefox,edge}.zip; do
+            unzip -tq "$package"
+            unzip -p "$package" manifest.json | jq -e '.manifest_version == 3'
+          done
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: store-packages
+          path: dist/*.zip
+          if-no-files-found: error
+
+  firefox:
+    needs: build
+    if: >-
+      github.repository == 'lazargugleta/idealo-wishlist-shops' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.store != 'edge'))
+    runs-on: ubuntu-latest
+    environment: firefox
+    concurrency: firefox-release
+    timeout-minutes: 20
+    steps:
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: store-packages
+          path: dist
+      - name: Prepare Mozilla signing
+        run: |
+          unzip -q dist/firefox.zip -d dist/firefox
+          npm install --prefix "$RUNNER_TEMP/amo" --ignore-scripts web-ext@10.10.0
+      - name: Check credentials and submit only on a stable release
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.WEB_EXT_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.WEB_EXT_API_SECRET }}
+        run: |
+          : "${WEB_EXT_API_KEY:?Missing Firefox issuer}" "${WEB_EXT_API_SECRET:?Missing Firefox secret}"
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            "$RUNNER_TEMP/amo/node_modules/.bin/web-ext" sign --channel listed \
+              --source-dir dist/firefox --upload-source-code dist/source.zip --approval-timeout 0
+          else
+            echo "Both Mozilla secrets are available. No submission."
+          fi
+
+  edge:
+    needs: build
+    if: >-
+      github.repository == 'lazargugleta/idealo-wishlist-shops' &&
+      ((github.event_name == 'release' && !github.event.release.prerelease) ||
+       (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.store != 'firefox'))
+    runs-on: ubuntu-latest
+    environment: edge
+    concurrency: edge-release
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: store-packages
+          path: dist
+      - name: Check credentials and submit only on a stable release
+        env:
+          EDGE_CLIENT_ID: ${{ secrets.EDGE_CLIENT_ID }}
+          EDGE_API_KEY: ${{ secrets.EDGE_API_KEY }}
+        run: |
+          : "${EDGE_CLIENT_ID:?Missing Edge client ID}" "${EDGE_API_KEY:?Missing Edge API key}"
+          if [[ "$GITHUB_EVENT_NAME" == release ]]; then
+            node scripts/publish-edge.cjs
+          else
+            echo "Both Edge secrets are available. No submission."
+          fi

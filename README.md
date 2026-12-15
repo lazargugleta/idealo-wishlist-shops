@@ -65,6 +65,8 @@ Run `node test/basket.cjs` and `node test/extension.cjs`. The latter uses Playwr
 
 Run `node build-firefox.cjs` to create `dist/firefox` from the shared source. Use `web-ext lint --source-dir dist/firefox` and `web-ext build --source-dir dist/firefox` to validate and package it.
 
+For store updates, see the [release guide](docs/releases.md).
+
 </details>
 
 Released under the [MIT license](LICENSE).
