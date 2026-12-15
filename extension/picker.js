@@ -1,0 +1,296 @@
+'use strict';
+
+function createBasket(cache, pretty, scan) {
+  const selected = new Map(), overrides = new Map();
+  const money = n => pretty.format(n / 100);
+  const decimal = n => n == null ? '' : (n / 100).toFixed(2).replace('.', ',');
+  const cents = field => {
+    const value = field.value.trim();
+    return /^\d{1,6}([.,]\d{1,2})?$/.test(value) ? Math.round(Number(value.replace(',', '.')) * 100) : null;
+  };
+  function add(parent, tag, text, cls) {
+    const el = document.createElement(tag);
+    if (text != null) el.textContent = text;
+    if (cls) el.className = cls;
+    if (tag === 'button') el.type = 'button';
+    parent.append(el);
+    return el;
+  }
+
+  const dock = add(document.body, 'div');
+  dock.id = 'isw-dock';
+  dock.hidden = true;
+  const count = add(dock, 'span');
+  count.setAttribute('role','status');
+  const open = add(dock, 'button', 'Warenkorb berechnen');
+  const empty = add(dock, 'button', 'Auswahl löschen', 'quiet');
+  const modal = add(document.body, 'dialog');
+  modal.id = 'isw-cart';
+  modal.setAttribute('aria-label', 'Warenkorb für Österreich');
+  modal.innerHTML = `
+    <header><strong>Warenkorb · Österreich</strong><button type="button" aria-label="Schließen">×</button></header>
+    <div class="inside">
+      <label class="vouchers"><input type="checkbox" checked> Gutscheinpreise berücksichtigen</label>
+      <section class="manual"></section>
+      <section class="bill" aria-live="polite"></section>
+      <details><summary>Versandkosten und Grenzen bearbeiten</summary>
+        <p>Standard je Shop ist der höchste Versand der zugeteilten Artikel, einmal pro Bestellung. Ab der Grenze gilt der reduzierte Betrag. Für Gratisversand 0 eintragen. Alle Angaben in Euro.</p>
+        <div class="rules"></div>
+        <button type="button" class="apply">Neu berechnen</button>
+        <button type="button" class="reset">Zurücksetzen</button>
+        <p role="alert"></p>
+      </details>
+      <p class="note">Je ein Stück. Nur geladene Angebote mit Preis und Versand. Schwellen beziehen sich auf den Warenwert nach Rabatt. Gutscheine, Versand und Verfügbarkeit bitte vor dem Kauf im Shop prüfen.</p>
+    </div>`;
+  const coupons = modal.querySelector('input');
+  const bill = modal.querySelector('.bill');
+  const editor = modal.querySelector('.rules');
+  const warning = modal.querySelector('[role=alert]');
+  const manual = modal.querySelector('.manual');
+  const manualOffers = new Map();
+  let active = false, loading = false, cancelled = false, message = '';
+  modal.querySelector('header button').onclick = () => modal.close();
+  modal.onclick = e => { if (e.target === modal && e.clientX < modal.getBoundingClientRect().left) modal.close(); };
+
+  function update(busy = active, notice = '') {
+    active = busy;
+    message = notice;
+    const ready = [...selected.values()].filter(e => !e.id || cache.get(e.id)?.offers).length;
+    dock.hidden = !selected.size;
+    count.textContent = loading ? 'Angebote geladen · ' + ready + ' / ' + selected.size :
+      selected.size + ' ausgewählt';
+    open.textContent = loading ? 'Anhalten' : 'Warenkorb berechnen';
+    open.disabled = active && !loading;
+    empty.disabled = loading;
+  }
+  function clear() {
+    selected.clear();
+    manualOffers.clear();
+    modal.close();
+    for (const box of document.querySelectorAll('.isw-select input')) box.checked = false;
+    update();
+  }
+  empty.onclick = clear;
+
+  function attach({ card, id, path, direct, shopUrl }) {
+    const img = card.querySelector('img.wishlist-image, img');
+    const name = img?.alt || card.querySelector('.wishlist-item-tile-front-details-title, h2, h3, strong')?.textContent.trim()
+      || 'Produkt ' + id;
+    const key = id || (direct && 'direct:' + name);
+    if (shopUrl && selected.has(key)) selected.get(key).shopUrl = shopUrl;
+    let label = card.querySelector('.isw-select');
+    if (!key) { label?.remove(); return; }
+    if (!label) {
+      label = document.createElement('label');
+      label.className = 'isw-select';
+      label.innerHTML = '<input type="checkbox"><span>Auswählen</span>';
+      label.onclick = e => e.stopPropagation();
+      label.onkeydown = e => e.stopPropagation();
+      (card.querySelector('.wishlist-item-list--data') || card).prepend(label);
+    }
+    const box = label.querySelector('input');
+    box.setAttribute('aria-label', 'Auswählen · ' + name);
+    box.checked = selected.has(key);
+    box.disabled = loading;
+    box.onchange = () => {
+      if (box.checked) selected.set(key, {key, id, path, name, shopUrl});
+      else selected.delete(key);
+      update();
+    };
+  }
+
+  function field(row, name, value, placeholder = '') {
+    const input = add(row, 'input');
+    input.type = 'text';
+    input.inputMode = 'decimal';
+    input.setAttribute('aria-label', name);
+    input.value = decimal(value);
+    input.placeholder = placeholder;
+    return input;
+  }
+
+  function editRates(rules) {
+    editor.replaceChildren();
+    warning.textContent = '';
+    const table = add(editor, 'table');
+    const tr = table.createTHead().insertRow();
+    for (const title of ['Shop', 'Versand', 'Ab', 'Dann']) add(tr, 'th', title);
+    const tbody = table.createTBody();
+    for (const shop of [...rules.keys()].sort((a,b) => a.localeCompare(b,'de'))) {
+      const row = tbody.insertRow();
+      const rule = rules.get(shop);
+      const label = row.insertCell();
+      add(label, 'span', shop);
+      if (rule.source?.startsWith('https:')) {
+        const a = add(label, 'a', 'Versandinfo ↗');
+        a.href = rule.source;
+        a.target = '_blank';
+        a.rel = 'noopener';
+      } else add(label, 'small', rule.source || 'aus Angeboten');
+      const base = field(row.insertCell(), shop + ' Versand', rule.fee, 'bis ' + decimal(rule.maxFee));
+      const from = field(row.insertCell(), shop + ' ab', rule.from, '–');
+      const reduced = field(row.insertCell(), shop + ' dann', rule.reduced);
+      for (const input of [base, from, reduced]) input.oninput = () => { row.dataset.edited = 'yes'; };
+    }
+    modal.querySelector('.apply').onclick = () => {
+      const changes = new Map();
+      for (const row of tbody.rows) {
+        if (!row.dataset.edited) continue;
+        const shop = row.cells[0].querySelector('span').textContent;
+        const [base, threshold, after] = row.querySelectorAll('input');
+        const fee = cents(base), from = cents(threshold), reduced = cents(after);
+        if ((base.value.trim() && fee == null) || (threshold.value.trim() && !from) ||
+            reduced == null || (from && fee != null && reduced > fee)) {
+          warning.textContent = 'Ungültige Versandkosten für ' + shop + '. Beispiel 4,95';
+          return;
+        }
+        changes.set(shop, { fee, from, reduced, source: 'angepasst' });
+      }
+      changes.forEach((value, shop) => overrides.set(shop, value));
+      render();
+      modal.querySelector('details').open = false;
+      modal.scrollTop = 0;
+    };
+  }
+
+  function render() {
+    bill.replaceChildren();
+    const products = [...selected.values()].map(entry => {
+      const data = cache.get(entry.id);
+      const offers = manualOffers.has(entry.key) ? [manualOffers.get(entry.key)] :
+        (data && Date.now() - data.time < 3600000 ? data.offers : null) || [];
+      return { ...entry, offers: offers.filter(o => coupons.checked || !o.coupon) };
+    });
+    const rules = shippingRules(products);
+    for (const [shop, rule] of rules) Object.assign(rule, overrides.get(shop));
+    editRates(rules);
+    const missing = products.filter(p => !p.offers.length);
+    if (missing.length) {
+      add(bill, 'strong', 'Kein vollständiger Preis für die Auswahl');
+      if (message) add(bill, 'p', message);
+      for (const p of missing) {
+        const line = add(bill, 'p', p.name + ' · ' + (!p.id ? 'Einzelangebot oben eintragen' :
+          !coupons.checked && cache.get(p.id)?.offers?.length ? 'nur mit Gutschein' : 'kein Preis mit Versand'));
+        const remove = add(line, 'button', 'Abwählen', 'reset');
+        remove.onclick = () => {
+          selected.delete(p.key);
+          const input = [...document.querySelectorAll('.isw-select input')].find(el => el.getAttribute('aria-label') === 'Auswählen · ' + p.name);
+          if (input) input.checked = false;
+          update();
+          if (!selected.size) modal.close();
+          else { showManual(); render(); }
+        };
+      }
+      return;
+    }
+    const { cost, individual, exact, groups } = optimize(products, rules);
+    const hero = add(bill, 'div', null, 'total');
+    const title = add(hero, 'div');
+    add(title, 'small', exact ? 'Günstigste Kombination nach Versandregeln' : 'Beste gefundene Kombination · Suche zeitlich begrenzt');
+    add(title, 'strong', money(cost) + ' inkl. Versand');
+    add(title, 'span', products.length + ' Artikel · ' + groups.size + (groups.size === 1 ? ' Shop' : ' Shops'));
+    const saving = add(hero, 'div');
+    add(saving, 'small', 'Einzeln bestellt ' + money(individual));
+    add(saving, 'b', money(individual - cost) + ' gespart');
+    for (const [shop, group] of groups) {
+      const rule = rules.get(shop);
+      const block = add(bill, 'section', null, 'order');
+      const head = add(block, 'div');
+      add(head, 'strong', shop);
+      add(head, 'strong', money(group.subtotal + group.shipping));
+      for (const o of group.items) {
+        const line = add(block, 'div', null, 'purchase');
+        const link = add(line, o.product.path ? 'a' : 'span', o.product.name + (o.coupon ? ' · Gutschein' : ''));
+        if (o.product.path) {
+          link.href = o.product.path + '#offerlist-head';
+          link.target = '_blank';
+          link.rel = 'noopener';
+        }
+        add(line, 'span', money(o.item));
+        const url = o.shopUrl || o.product.shopUrl;
+        if (url) {
+          const visit = add(line, 'a', 'Zum Shop ↗', 'isw-shop');
+          visit.href = url;
+          visit.target = '_blank';
+          visit.rel = 'noopener';
+          visit.setAttribute('aria-label', 'Zum Shop · ' + shop + ' · ' + o.product.name);
+        } else {
+          add(line, 'small', 'Kein Shoplink');
+        }
+      }
+      const foot = add(block, 'div', null, 'shipping');
+      const label = rule.from ? (rule.reduced ? money(rule.reduced) + ' Versand' : 'Gratisversand') + ' ab ' + money(rule.from) : 'Versand';
+      add(foot, 'span', 'Warenwert ' + money(group.subtotal) + ' · ' + label);
+      add(foot, 'b', group.shipping ? '+ ' + money(group.shipping) : 'Gratis');
+    }
+    if (groups.size && [...groups.values()].some(g => g.items.some(o => o.coupon))) {
+      add(bill, 'p', 'Enthält Gutscheinpreise. Die Kombination mehrerer Rabatte kann im Shop eingeschränkt sein.', 'caution');
+    }
+  }
+
+  function showManual() {
+    manual.replaceChildren();
+    for (const e of selected.values()) {
+      if (e.id) continue;
+      const prev = manualOffers.get(e.key);
+      add(manual, 'strong', e.name);
+      add(manual, 'p', 'Einzelangebot · Shop wie in der Liste schreiben, damit der Versand kombiniert wird.');
+      const row = add(manual, 'div');
+      const seller = add(row, 'input');
+      seller.placeholder = 'Shop';
+      seller.setAttribute('aria-label','Shop');
+      seller.value = prev?.shop || '';
+      const item = field(row, 'Artikelpreis', prev?.item, 'Preis €');
+      const fee = field(row, 'Versandkosten', prev?.fee, 'Versand €');
+      const url = !e.shopUrl && add(row, 'input');
+      if (url) {
+        url.type = 'url';
+        url.placeholder = 'Produktlink (optional)';
+        url.setAttribute('aria-label', url.placeholder);
+        url.value = prev?.shopUrl || '';
+      }
+      const apply = add(row, 'button', 'Übernehmen');
+      const error = add(manual, 'small');
+      row.oninput = () => {
+        manualOffers.delete(e.key);
+        bill.textContent = 'Bitte das Einzelangebot übernehmen.';
+      };
+      apply.onclick = () => {
+        const shop = seller.value.trim();
+        if (!shop || !cents(item) || cents(fee) == null) {
+          error.textContent = 'Shop, Preis und Versand in Euro eintragen.';
+          return;
+        }
+        error.textContent = '';
+        const shopUrl = url && url.value.trim() ? URL.parse(url.value.trim()) : null;
+        if (url && url.value.trim() && (shopUrl?.protocol !== 'https:' || shopUrl.username || shopUrl.password)) {
+          error.textContent = 'Bitte einen gültigen HTTPS-Produktlink eintragen.';
+          return;
+        }
+        manualOffers.set(e.key, {shop, item:cents(item), fee:cents(fee), shopUrl: shopUrl?.href});
+        render();
+      };
+    }
+  }
+
+  coupons.onchange = render;
+  modal.querySelector('.reset').onclick = () => { overrides.clear(); render(); };
+  open.onclick = async () => {
+    if (loading) { cancelled = true; await scan([]); return; }
+    loading = true;
+    cancelled = false;
+    update();
+    await scan([...selected.values()], true);
+    loading = false;
+    for (const el of document.querySelectorAll('.isw-select input')) el.disabled = false;
+    update(false, message);
+    if (!cancelled && selected.size) {
+      showManual();
+      render();
+      modal.querySelector('details').open = false;
+      modal.showModal();
+      modal.scrollTop = 0;
+    }
+  };
+  return { attach, update, clear };
+}

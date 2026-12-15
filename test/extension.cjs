@@ -1,0 +1,172 @@
+// Run with Node and an installed Playwright Chromium. No live shopping traffic.
+const { chromium } = require(process.env.PWCORE || 'playwright-core');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ext = path.resolve(__dirname, '../extension');
+const base = 'https://www.idealo.at';
+const href = i => '/preisvergleich/OffersOfProduct/' + (210000000+i) + '_-product.html';
+function card(i, type='tile') {
+  return '<div class="wishlist-item wishlist-item-'+type+'"><div class="wishlist-item-'+type+'-front--wrapper">'+
+    '<a class="wishlist-item-'+type+'-front" href="'+href(i)+'">'+
+    '<div class="wishlist-item-'+type+'-front-details"><strong>Produkt '+i+'</strong><br>€ 26,13</div></a></div></div>';
+}
+const shopPath = (shop,id) => '/relocator/relocate?offerKey='+shop+'&sid=111&productid='+id+'&type=offer';
+const offer = (shop,item,shipping,merchant='',voucher=false) =>
+  '<li class="productOffers-listItem"><a class="productOffers-listItemOfferPrice" href="'+shopPath(shop,'PRODUCT_ID')+'">€&nbsp;'+item+' <span>€ 260,00/Liter</span></a>'+
+  '<div class="productOffers-listItemOfferShippingDetails"><a>'+shipping+'</a></div>'+
+  '<img class="productOffers-listItemOfferShopV2LogoImage" alt="'+shop+' (AT) - Shop aus Wien">'+
+  '<div class="productOffers-listItemOfferShopV2MarketPlaceMerchantName">'+merchant+'</div>'+
+  (voucher?'<span class="productOffers-listItemOfferInfoTag--voucher">Gutschein</span>':'')+'</li>';
+const normal = offer('A.at','26,13','€ 33,12 inkl. Versand').replace('</li>','<span>Gratisversand ab € 52,26</span></li>') +
+  offer('B.at','26,29','€ 33,19 inkl. Versand') +
+  offer('Marktplatz','30,16','€ 30,16 inkl. Versand','Shop C',true);
+const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').replace('PRODUCT_ID','123'),
+  offer('B.at','20,00','zzgl. € 3,99 Versand').replace('/relocator/', 'https://other.invalid/relocator/'),normal];
+(async()=>{
+  const ctx=await chromium.launchPersistentContext('',{
+    channel:'chromium',headless:true,
+    args:['--disable-extensions-except='+ext,'--load-extension='+ext]
+  });
+  try {
+    const page=ctx.pages()[0];
+    const errors=[], requests=[], departures=[];
+    page.setDefaultTimeout(7500);
+    page.on('pageerror',err=>errors.push(err.message));
+    const css=process.env.WISH_CSS ? fs.readFileSync(process.env.WISH_CSS,'utf8') :
+      '.wishlist-item-tile{position:relative;min-height:110px}.wishlist-item-tile--container{display:grid;grid-template-columns:repeat(4,1fr)}';
+    await ctx.route('**/*',async route=>{
+      const u = new URL(route.request().url());
+      if (u.origin!==base) return route.abort();
+      if (u.pathname==='/relocator/relocate') {
+        departures.push(u.href);
+        return route.fulfill({contentType:'text/html',body:'<title>Shop offer</title>'});
+      }
+      if (u.pathname.startsWith('/wishlist/')) {
+        const size=u.search ? 69 : 4;
+        return route.fulfill({ contentType:'text/html; charset=utf-8',body:
+          '<!DOCTYPE html><html lang="de"><style>'+css+'</style><body style="background:#f5f5f5"><main class="wishlist-container"><h1>Testliste</h1><div class="wishlist-item-tile--container">'+
+          Array.from({length:size},(_,i)=>i===1 ?
+            '<div class="wishlist-item wishlist-item-tile"><div class="wishlist-item-tile-front">Produkt 1<img class="wishlist-image" data-src="https://cdn.idealo.com/folder/Product/210000/0/210000001/s2_product/name.jpg"></div></div>' :
+            card(i)).join('')+'</div></main></body></html>'});
+      }
+      const id=u.pathname.match(/OffersOfProduct\/(\d+)/)?.[1];
+      if (!id) return route.abort();
+      const i=+id-210000000;
+      requests.push(i);
+      if (i===4) return route.fulfill({status:429,body:'Paused'});
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:'<ul>'+scenarios[i].replaceAll('PRODUCT_ID',id)+'</ul>'});
+    });
+    const url=base+'/wishlist/at';
+    await page.goto(url);
+    const button=page.locator('#isw button'), badges=page.locator('.isw-badge');
+    await button.click();
+    await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
+    assert.deepEqual(requests,[0,1,2,3]);
+    const labels=await badges.allTextContents();
+    assert.match(labels[0],/Shop C · Marktplatz.*30,16.*Gutschein/);
+    assert.match(labels[1],/1\.005,99/);
+    assert.equal(await badges.nth(1).locator('a').getAttribute('href'),'/preisvergleich/OffersOfProduct/210000001.html#offerlist-head');
+    assert.match(labels[2],/Kein Gesamtpreis/);
+    assert.equal(await badges.first().locator('.isw-shop').getAttribute('href'),base+shopPath('Marktplatz',210000000));
+    assert.equal(await badges.nth(1).locator('.isw-shop').count(),0);
+    await page.locator('#isw input').check();
+    const headings=page.locator('.isw-heading');
+    assert.equal(await headings.count(),3);
+    assert.equal(await headings.first().innerText(),'Shop C · Marktplatz · 2');
+    const boxes=await badges.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+    assert.ok(boxes[3] < boxes[1], 'Cards must move with their group');
+    const filter=page.locator('#isw select').last();
+    await filter.selectOption('Shop C · Marktplatz');
+    assert.equal(await page.locator('.isw-badge:visible').count(),2);
+    await filter.selectOption('*');
+    await filter.selectOption({label:'Ohne Ergebnis (1)'});
+    assert.equal(await page.locator('.isw-badge:visible').count(),1);
+    await filter.selectOption('*');
+    await page.locator('#isw select').first().selectOption('item');
+    assert.equal(await badges.nth(2).locator('.isw-shop').count(),0);
+    assert.match(await badges.first().innerText(),/A.at.*\s+€\s*26,13/);
+    assert.equal(await headings.count(),2);
+    await page.locator('#isw select').first().selectOption('total');
+    await page.locator('#isw input').uncheck();
+    const picks = page.locator('.isw-select input');
+    const cart = page.locator('#isw-cart');
+    const open = page.getByRole('button',{name:'Warenkorb berechnen'});
+    await picks.nth(0).check();
+    await picks.nth(3).check();
+    await open.click();
+    assert.match(await cart.locator('.total').innerText(),/52,26.*inkl\. Versand/);
+    assert.match(await cart.locator('.total').innerText(),/8,06.*gespart/);
+    assert.match(await cart.locator('.order').innerText(),/A.at/);
+    assert.equal(await cart.locator('.order a:not(.isw-shop)').count(),2);
+    const links=cart.locator('.order a.isw-shop');
+    const targets=[0,3].map(i=>base+shopPath('A.at',210000000+i));
+    assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(a=>a.href)), targets);
+    assert.deepEqual(departures,[]);
+    const [shopTab]=await Promise.all([ctx.waitForEvent('page'),links.first().click()]);
+    await shopTab.waitForLoadState();
+    assert.equal(await shopTab.title(),'Shop offer');
+    assert.equal(await shopTab.evaluate(()=>window.opener),null);
+    assert.deepEqual(departures,[targets[0]]);
+    await shopTab.close();
+    assert.ok(await cart.isVisible());
+    await cart.locator('summary').click();
+    await cart.getByLabel('A.at ab',{exact:true}).fill('52,27');
+    await cart.locator('.apply').click();
+    assert.match(await cart.locator('.total').innerText(),/59,25.*inkl\. Versand/);
+    await cart.locator('summary').click();
+    await cart.locator('.reset').click();
+    await cart.locator('.vouchers input').uncheck();
+    assert.match(await cart.locator('.total').innerText(),/52,26.*inkl\. Versand/);
+    await page.keyboard.press('Escape');
+    await picks.nth(2).check();
+    await open.click();
+    assert.match(await cart.locator('.bill').innerText(),/Kein vollständiger Preis/);
+    await cart.locator('.bill button').click();
+    assert.match(await cart.locator('.total').innerText(),/52,26/);
+    await page.keyboard.press('Escape');
+    await page.locator('#isw-dock .quiet').click();
+    assert.equal(await page.locator('.isw-select input:checked').count(),0);
+    await page.reload();
+    await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
+    assert.equal(requests.length,4);
+    await page.goto(url+'?large');
+    await page.locator('#isw small').filter({hasText:'3 von 69'}).waitFor();
+    await button.click();
+    await page.locator('#isw small').filter({hasText:'HTTP 429'}).waitFor();
+    assert.deepEqual(requests,[0,1,2,3,4]);
+    await page.evaluate(row=>{
+      document.querySelector('.wishlist-item-tile--container').outerHTML =
+        '<div class="wishlist-item-list--container">'+row+'</div>';
+    },card(1,'list'));
+    await page.locator('.wishlist-item-list .isw-badge').waitFor();
+    assert.equal(await page.locator('#isw').count(),1);
+    assert.match(await badges.first().textContent(),/A.at/);
+    await page.evaluate(() => {
+      document.querySelector('.wishlist-item-list--container').insertAdjacentHTML('beforeend',
+        '<div class="wishlist-item-list"><a href="/preisvergleich/OffersOfProduct/210000005.html">Zur Zeit keine Angebote</a></div>'+
+        '<div class="wishlist-item-list">€ 34,00 inkl. MwSt.</div>'+
+        '<div class="wishlist-item-list"><a href="/relocator/relocate?type=oc_offer">Zum Produkt</a></div>');
+    });
+    await page.locator('#isw small').filter({hasText:'1 von 4 mit Shop · 2 Einzelangebote · 1 ohne Angebot'}).waitFor();
+    assert.equal(await button.textContent(),'Aktualisieren');
+    assert.equal(await badges.filter({hasText:'Einzelangebot'}).count(),2);
+    assert.equal(await badges.filter({hasText:'Kein Angebot verfügbar'}).count(),1);
+    await picks.nth(1).check();
+    await open.click();
+    await cart.locator('.manual input').nth(0).fill('Shop A');
+    await cart.locator('.manual input').nth(1).fill('34,00');
+    await cart.locator('.manual input').nth(2).fill('3,45');
+    await cart.locator('.manual input[type=url]').fill('javascript:alert(1)');
+    await cart.locator('.manual button').click();
+    assert.equal(await links.count(),0);
+    await cart.locator('.manual input[type=url]').fill('https://example.org/perfume');
+    await cart.locator('.manual button').click();
+    assert.equal(await links.first().getAttribute('href'),'https://example.org/perfume');
+    assert.match(await cart.locator('.total').innerText(),/37,45/);
+    await page.keyboard.press('Escape');
+    assert.deepEqual(requests,[0,1,2,3,4]);
+    assert.deepEqual(errors,[]);
+    console.log('Passed: Chrome MV3 load, shipping, coupons, merchants, unknown prices, filter, grouping, item prices, cache, 69 cards, HTTP 429, row view.');
+  } finally {await ctx.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});
