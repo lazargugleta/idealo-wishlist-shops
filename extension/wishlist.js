@@ -39,13 +39,15 @@
     list.querySelectorAll('.isw-heading').forEach(node => node.remove());
     const counts = new Map();
     const seen = new Set();
-    let found = 0, missing = 0;
+    let found = 0, missing = 0, unavailable = 0, direct = 0;
     for (const entry of entries) {
       const offer = best(entry);
       const shop = offer?.shop ?? '';
       counts.set(shop, (counts.get(shop) || 0) + 1);
       if (offer) found++;
-      if (!entry.id) missing++;
+      if (entry.unavailable) unavailable++;
+      else if (entry.direct) direct++;
+      else if (!entry.id) missing++;
     }
     const names = [...counts.keys()].sort((a,b) => !a ? 1 : !b ? -1 :
       counts.get(b) - counts.get(a) || a.localeCompare(b, 'de'));
@@ -87,7 +89,9 @@
       badge.replaceChildren();
       badge.removeAttribute('title');
       if (!offer) {
-        badge.textContent = !id ? 'Produktlink fehlt' : failed.has(id) || cache.has(id)
+        badge.textContent = entry.unavailable ? 'Kein Angebot verfügbar' :
+          entry.direct ? 'Einzelangebot · Versand im Shop prüfen' :
+          !id ? 'Produktlink fehlt' : failed.has(id) || cache.has(id)
           ? 'Kein ' + (basis.value === 'total' ? 'Gesamtpreis' : 'Preis') + ' gefunden'
           : run ? 'Wird geprüft …' : 'Noch nicht geprüft';
         continue;
@@ -117,7 +121,9 @@
     action.textContent = run ? 'Anhalten' : !pending ? 'Aktualisieren' :
       found || failed.size ? 'Weiter prüfen' : 'Shops prüfen';
     status.textContent = (notice ? notice + ' ' : '') + found + ' von ' + entries.length +
-      ' mit Shop' + (missing ? ' · ' + missing + ' ohne Produktlink' : '');
+      ' mit Shop' + (direct ? ' · ' + direct + ' Einzelangebot' + (direct > 1 ? 'e' : '') : '') +
+      (unavailable ? ' · ' + unavailable + ' ohne Angebot' : '') +
+      (missing ? ' · ' + missing + ' ohne Produktlink' : '');
     watch();
   }
 

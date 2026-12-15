@@ -19,6 +19,8 @@ A Chrome extension for the Austrian [Idealo Merkzettel](https://www.idealo.at/wi
 
 The comparison covers the offers present in each product page's initial HTML. Extra pages, interactive variants, personalised delivery charges and combined basket discounts can change the best choice. Items with no known delivered price stay unresolved in shipping mode. The seller filter includes winning offers only. It does not show every other product a shop stocks.
 
+**Einzelangebot** means a card leads to one retailer without a comparison page. Check shipping at that shop. Items marked **Kein Angebot verfügbar** have no current offer. Both stay under **Ohne Ergebnis** and do not prevent refreshing the other prices.
+
 This extension runs only on `https://www.idealo.at/wishlist/*`. It reads product links or image IDs from the current list and requests product pages from the same site. It does not send data to a separate service, open merchant links automatically or edit the list. Chrome's local extension storage holds product IDs, the best offers and timestamps. On page load, it discards entries older than one hour. Uninstalling clears that storage.
 
 ## Test

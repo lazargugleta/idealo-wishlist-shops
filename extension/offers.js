@@ -39,9 +39,14 @@ function readOffers(doc) {
 }
 
 function product(card) {
+  if (/zur\s*zeit keine angebote/i.test(card.textContent)) {
+    return { unavailable: true };
+  }
   for (const link of card.querySelectorAll('a[href]')) {
     if (link.closest('.isw-badge')) continue;
     const url = new URL(link.href, location.href);
+    if (url.origin === location.origin && url.pathname === '/relocator/relocate' &&
+        url.searchParams.get('type') === 'oc_offer') return { direct: true };
     const id = url.pathname.match(/^\/preisvergleich\/OffersOfProduct\/(\d+)(?:_[^/]*)?\.html$/i)?.[1];
     if (id && url.origin === location.origin) return { id, path: url.pathname };
   }
@@ -50,6 +55,7 @@ function product(card) {
   const image = img?.currentSrc || img?.getAttribute('data-src') || img?.src;
   const id = card.dataset.productId || image?.match(/\/Product\/(?:\d+\/){0,2}(\d{5,})(?:\/|[._])/i)?.[1];
   if (/^\d{5,12}$/.test(id)) return { id, path: '/preisvergleich/OffersOfProduct/' + id + '.html' };
+  if (/inkl\.\s*MwSt\./i.test(card.textContent)) return { direct: true };
 }
 
 async function compare(product, signal) {

@@ -95,6 +95,17 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     await page.locator('.wishlist-item-list .isw-badge').waitFor();
     assert.equal(await page.locator('#isw').count(),1);
     assert.match(await badges.first().textContent(),/A.at/);
+    await page.evaluate(() => {
+      document.querySelector('.wishlist-item-list--container').insertAdjacentHTML('beforeend',
+        '<div class="wishlist-item-list"><a href="/preisvergleich/OffersOfProduct/210000005.html">Zur Zeit keine Angebote</a></div>'+
+        '<div class="wishlist-item-list">€ 34,00 inkl. MwSt.</div>'+
+        '<div class="wishlist-item-list"><a href="/relocator/relocate?type=oc_offer">Zum Produkt</a></div>');
+    });
+    await page.locator('#isw small').filter({hasText:'1 von 4 mit Shop · 2 Einzelangebote · 1 ohne Angebot'}).waitFor();
+    assert.equal(await button.textContent(),'Aktualisieren');
+    assert.equal(await badges.filter({hasText:'Einzelangebot'}).count(),2);
+    assert.equal(await badges.filter({hasText:'Kein Angebot verfügbar'}).count(),1);
+    assert.deepEqual(requests,[0,1,2,3,4]);
     assert.deepEqual(errors,[]);
     console.log('Passed: Chrome MV3 load, shipping, coupons, merchants, unknown prices, filter, grouping, item prices, cache, 69 cards, HTTP 429, row view.');
   } finally {await ctx.close()}

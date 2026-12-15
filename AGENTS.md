@@ -6,3 +6,5 @@
 - The default SSH remote lacks a verified GitHub host key on this machine. Use the HTTPS remote with the GitHub CLI credential helper.
 - Use Get-Content -AsByteStream for binary input in PowerShell 7.
 - The GitHub connector can return 404 on newly created private repositories. Confirm access with gh repo view and use the authenticated GitHub CLI for the PR.
+- Chrome's native Windows folder picker may report inaccessible control IDs. Verify the focused field visually and use keyboard navigation.
+- A wishlist may contain direct retailer offers and unavailable products. Neither should prevent a completed scan from refreshing.
