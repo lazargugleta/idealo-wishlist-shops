@@ -5,9 +5,27 @@
   const hour = 3600000;
   const cache = new Map();
   const selections = new Map();
+  const overrides = new Map();
+  function readRate(key, value) {
+    if (!key.startsWith('shipping:')) return;
+    const shop = key.slice(9);
+    const valid = n => Number.isInteger(n) && n >= 0 && n <= 99999999;
+    const rate = {};
+    if (valid(value?.fee)) rate.fee = value.fee;
+    if ((value?.from === null || (valid(value?.from) && value.from > 0)) && valid(value.reduced)) {
+      rate.from = value.from;
+      rate.reduced = value.reduced;
+    }
+    if (Object.keys(rate).length) overrides.set(shop, rate);
+    else overrides.delete(shop);
+  }
+  chrome.storage.local.onChanged.addListener(changes => {
+    for (const [key, change] of Object.entries(changes)) readRate(key, change.newValue);
+  });
   const failed = new Set();
   const remove = [];
   for (const [key, value] of Object.entries(await chrome.storage.local.get(null))) {
+    readRate(key, value);
     if (key.startsWith('selection:') && Array.isArray(value)) selections.set(key, new Set(value));
     if (!key.startsWith('shop:')) continue;
     if (Date.now() - value.time < hour) cache.set(key.slice(5), value);
@@ -33,7 +51,7 @@
   const action = bar.querySelector('button');
   let list, entries = [], run, notice = '', route = '';
   const best = entry => cache.get(entry.id)?.[basis.value];
-  const basket = createBasket(cache, pretty, scan, selections);
+  const basket = createBasket(cache, pretty, scan, selections, overrides);
 
   function paint() {
     if (!list) return;

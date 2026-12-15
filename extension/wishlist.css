@@ -140,5 +140,6 @@
 #isw-cart th { position:sticky; top:0; color:#2d2d2d; background:#f5f5f5 }
 #isw-cart input[type=text] { padding:7px; font:inherit; width:90px; color:#2d2d2d; background:#fff; border:1px solid #d2d2d2; border-radius:4px; height:auto; margin:0 }
 #isw-cart .reset, #isw-cart .reset:hover { color:var(--isw-blue); background:#f5f5f5; margin-left:6px }
+#isw-cart td .reset { margin:2px 0; padding:4px 6px; font-size:13px }
 #isw-cart .manual div { flex-wrap:wrap; margin-bottom:12px }
 #isw-cart .manual input:first-child { flex:1; min-width:140px }
