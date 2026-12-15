@@ -1,17 +1,25 @@
 # Privacy notice for Merkzettel · Shopvergleich
 
-This independent extension runs on `https://www.idealo.at/wishlist/*`. It reads product names, product IDs, links and availability from the wishlist. It has no analytics, advertising SDK or developer-operated server.
+This independent extension reads wishlist items on these HTTPS pages.
+
+- `www.idealo.at/wishlist/*` and `www.idealo.de/wishlist/*`
+- `geizhals.at/wishlists/*` and `geizhals.de/wishlists/*`
+- `www.amazon.de/hz/wishlist/ls/*` and `www.amazon.de/registry/wishlist/*`
+
+It uses product IDs, titles, links, availability, sellers, prices and shipping details. It has no analytics, advertising SDK or developer-operated server.
 
 ## What leaves your browser
 
-When you start or refresh a comparison, or calculate a basket that needs fresh prices, the extension requests product pages from www.idealo.at. These requests include the product URLs and IDs. Idealo receives normal request information such as your IP address, browser headers and applicable session cookies. The extension does not read your passwords or export cookies.
+On Idealo, starting or refreshing a comparison or calculating a basket with missing offers requests product pages from the same Idealo site. These requests include product URLs and IDs. Idealo receives normal request information such as your IP address, browser headers and applicable session cookies. The extension does not read passwords or export cookies.
 
-When you open an offer, your browser follows the link through Idealo to the seller or opens a product URL you supplied. The destination sites receive normal web requests. Opening a group sends a request for each linked product. The extension does not send your wishlist to the developer.
+On Geizhals and Amazon, the extension reads the current list and any Geizhals results loaded by you. It makes no automatic product requests. It does not send offers, selections or shipping rules to another wishlist website.
+
+Opening a product, seller or shipping link navigates to the destination, sometimes through an Idealo or Geizhals redirect. The destination receives ordinary web requests. Opening a group sends a request for each linked product. Check manually entered URLs before opening them.
 
 ## What stays in your profile
 
-The browser stores selections by wishlist path, using product IDs or direct-offer titles. It stores custom shipping fees and thresholds by seller. It also caches prices, shop names, offer links, postage and timestamps. Price results expire after an hour and are cleared on a subsequent wishlist load. Manual single-offer details stay in the current page.
+Selections use the website, wishlist path and product IDs or direct-offer titles. Shipping rules are saved per website and seller. The original idealo.at keys are preserved. Idealo prices, sellers, postage and offer links are cached locally for one hour. Expired entries are cleared on a subsequent visit to that site. Amazon and Geizhals offers and manual entries stay in the current page and reset on reload.
 
-Use **Auswahl löschen** to clear a selection. Use **Zurücksetzen** and **Speichern und neu berechnen** to remove a shop rule. Uninstall the extension to clear its local storage. These actions leave your Idealo account unchanged.
+Use **Auswahl löschen** to clear a selection. Use **Zurücksetzen** and **Speichern und neu berechnen** to remove a shop rule. Uninstall the extension to clear its local storage. These actions leave your accounts unchanged.
 
 For questions, use the [project issue tracker](https://github.com/lazargugleta/idealo-wishlist-shops/issues). Issues are public. Omit private wishlist URLs and account information.

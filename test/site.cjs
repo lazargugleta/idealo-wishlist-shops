@@ -45,6 +45,8 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
       }
     }
 
+    const guide = await page.locator('#guide').innerText();
+    for (const site of ['idealo.at', 'idealo.de', 'Geizhals.at', 'Geizhals.de', 'Amazon.de']) assert.ok(guide.includes(site));
     for (const step of await page.locator('.step').all()) {
       await step.click();
       assert.equal(await step.getAttribute('aria-pressed'), 'true');

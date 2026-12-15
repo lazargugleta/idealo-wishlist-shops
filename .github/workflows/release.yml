@@ -52,6 +52,7 @@ jobs:
           export PWCORE="$RUNNER_TEMP/test/node_modules/playwright-core"
           node "$PWCORE/cli.js" install --with-deps chromium --no-shell
           node test/extension.cjs
+          node test/lists.cjs
       - name: Build and test the website
         run: |
           export PWCORE="$RUNNER_TEMP/test/node_modules/playwright-core"

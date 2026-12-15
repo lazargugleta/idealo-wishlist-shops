@@ -2,9 +2,11 @@
 
 // Keep all comparisons in cents. Ignore the second amount (price per litre).
 function euros(text) {
-  const match = text?.replace(/\s/g, '').match(/€(\d[\d.]*),(\d{2})/);
+  const match = text?.replace(/[\s\u00ad\u200b]/g, '').match(/€(\d[\d.,]*[,.]\d{2})(?!\d)|(\d[\d.,]*[,.]\d{2})€/);
   if (!match) return null;
-  const cents = Number(match[1].replaceAll('.', '') + match[2]);
+  const value = match[1] || match[2];
+  if (!/^(?:\d{1,3}(?:\.\d{3})+|\d+),\d{2}$|^(?:\d{1,3}(?:,\d{3})+|\d+)\.\d{2}$/.test(value)) return null;
+  const cents = Number(value.replace(/[.,]/g, ''));
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
 
@@ -26,14 +28,15 @@ function readOffers(doc, productId) {
   const rows = doc.querySelectorAll('li.productOffers-listItem');
   for (const row of rows) {
     const logo = row.querySelector('img.productOffers-listItemOfferShopV2LogoImage, [class*="ShopV2Logo"] img');
-    const platform = logo?.alt.split(/\s+[-–]\s+Shop\b/i)[0].replace(/\s*\(AT\)$/i, '').trim();
+    const platform = logo?.alt.split(/\s+[-–]\s+Shop\b/i)[0].replace(/\s*\((?:AT|DE)\)$/i, '').trim();
     const merchant = row.querySelector('.productOffers-listItemOfferShopV2MarketPlaceMerchantName')?.textContent.trim();
     const shop = merchant && platform ? merchant + ' · ' + platform : merchant || platform;
     const price = row.querySelector('.productOffers-listItemOfferPrice');
     const item = euros(price?.textContent);
     const shipping = row.querySelector('.productOffers-listItemOfferShippingDetails');
     const label = shipping?.textContent.trim() || shipping?.title;
-    const amount = /inkl\.?\s*Versand/i.test(label) ? euros(label) : null;
+    const amount = /inkl\.?\s*Versand/i.test(label) ? euros(label) :
+      /^(?:versandkostenfrei|gratisversand)$/i.test(label) ? item : null;
     const total = amount && (!item || amount >= item) ? amount : null;
     const coupon = !!row.querySelector('[class*="--voucher"]');
     const shopUrl = shopLink(price, productId) ||

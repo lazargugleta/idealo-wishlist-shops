@@ -9,7 +9,7 @@ const assets = [
 ];
 const files = [
   ...assets.map(name => 'site/' + name),
-  'docs/wishlist.png', 'docs/basket.png', 'docs/shipping.png', 'extension/basket.js'
+  'docs/wishlist.png', 'docs/geizhals.png', 'docs/amazon.png', 'extension/basket.js'
 ];
 if (fs.existsSync('dist') && !fs.lstatSync('dist').isDirectory()) throw Error('Invalid dist directory');
 fs.rmSync(out, {recursive:true, force:true});

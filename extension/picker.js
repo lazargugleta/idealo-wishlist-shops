@@ -1,6 +1,7 @@
 'use strict';
 
-function createBasket(cache, pretty, scan, selections, overrides, api) {
+function createBasket(cache, pretty, scan, selections, overrides, api, scope, partner) {
+  const market = partner ? location.hostname : location.hostname.endsWith('.at') ? 'Österreich' : 'Deutschland';
   const selected = new Map();
   let listKey, remembered;
   const money = n => pretty.format(n / 100);
@@ -27,9 +28,9 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
   const empty = add(dock, 'button', 'Auswahl löschen', 'quiet');
   const modal = add(document.body, 'dialog');
   modal.id = 'isw-cart';
-  modal.setAttribute('aria-label', 'Warenkorb für Österreich');
+  modal.setAttribute('aria-label', 'Warenkorb für ' + market);
   modal.innerHTML = `
-    <header><strong>Warenkorb · Österreich</strong><button type="button" aria-label="Schließen">×</button></header>
+    <header><strong></strong><button type="button" aria-label="Schließen">×</button></header>
     <div class="inside">
       <label class="vouchers"><input type="checkbox" checked> Gutscheinpreise berücksichtigen</label>
       <section class="manual"></section>
@@ -42,7 +43,13 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
       </details>
       <p class="note">Je ein Stück. Nur geladene Angebote mit Preis und Versand. Schwellen beziehen sich auf den Warenwert nach Rabatt. Gutscheine, Versand und Verfügbarkeit bitte vor dem Kauf im Shop prüfen.</p>
     </div>`;
+  modal.querySelector('header strong').textContent = 'Warenkorb · ' + market;
   const coupons = modal.querySelector('input');
+  if (partner) {
+    coupons.parentElement.remove();
+    modal.querySelector('.note').textContent = 'Je ein Stück. Nur geladene und ergänzte Angebote. Händler, Lieferland und Versand bitte beim Kauf prüfen. Eigene Angebote gelten nur bis zum Neuladen.';
+    modal.querySelector('details p').textContent = 'Gilt für alle Listen auf dieser Website. Versand leer lassen für den höchsten Einzelversand. Für Gratisversand ab einem Bestellwert bei „Dann“ 0 eintragen.';
+  }
   const bill = modal.querySelector('.bill');
   const editor = modal.querySelector('.rules');
   const warning = modal.querySelector('[role=alert]');
@@ -71,7 +78,7 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
     update();
   }
   function useList(path) {
-    const key = 'selection:' + path.replace(/\/+$/, '');
+    const key = scope + 'selection:' + path.replace(/\/+$/, '');
     if (key === listKey) return;
     if (listKey) reset();
     listKey = key;
@@ -105,9 +112,16 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
     save();
   }
 
-  function attach({ card, id, path, direct, shopUrl }) {
+  function reconcile(entries) {
+    const activeIds = new Set(entries.map(e => e.id));
+    for (const id of selected.keys()) if (!activeIds.has(id)) selected.delete(id);
+    if (modal.open) modal.close();
+    update();
+  }
+
+  function attach({ card, id, path, direct, shopUrl, name: title }) {
     const img = card.querySelector('img.wishlist-image, img');
-    const name = img?.alt || card.querySelector('.wishlist-item-tile-front-details-title, h2, h3, strong')?.textContent.trim()
+    const name = title || img?.alt || card.querySelector('.wishlist-item-tile-front-details-title, h2, h3, strong')?.textContent.trim()
       || 'Produkt ' + id;
     const key = id || (direct && 'direct:' + name);
     let label = card.querySelector('.isw-select');
@@ -201,8 +215,8 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
       }
       const save = {}, remove = [];
       for (const [shop, rate] of changes) {
-        if (Object.keys(rate).length) save['shipping:' + shop] = rate;
-        else remove.push('shipping:' + shop);
+        if (Object.keys(rate).length) save[scope + 'shipping:' + shop] = rate;
+        else remove.push(scope + 'shipping:' + shop);
       }
       apply.disabled = true;
       try {
@@ -229,10 +243,10 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
     const products = [...selected.values()].map(entry => {
       const data = cache.get(entry.id);
       const offers = manualOffers.has(entry.key) ? [manualOffers.get(entry.key)] :
-        (data && Date.now() - data.time < 3600000 ? data.offers : null) || [];
+        (data && (partner || Date.now() - data.time < 3600000) ? data.offers : null) || [];
       return { ...entry, offers: offers.filter(o => coupons.checked || !o.coupon) };
     });
-    const detected = shippingRules(products);
+    const detected = shippingRules(products, !scope);
     const rules = new Map();
     for (const [shop, rule] of detected) rules.set(shop, { ...rule, ...overrides.get(shop) });
     editRates(rules, detected);
@@ -277,7 +291,7 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
         const line = add(block, 'div', null, 'purchase');
         const link = add(line, o.product.path ? 'a' : 'span', o.product.name + (o.coupon ? ' · Gutschein' : ''));
         if (o.product.path) {
-          link.href = o.product.path + '#offerlist-head';
+          link.href = o.product.path + (partner ? '' : '#offerlist-head');
           link.target = '_blank';
           link.rel = 'noopener';
         }
@@ -285,7 +299,7 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
         const url = o.shopUrl || o.product.shopUrl;
         if (url) {
           urls.add(url);
-          const visit = add(line, 'a', 'Zum Shop', 'isw-shop');
+          const visit = add(line, 'a', partner && url === o.product.shopUrl ? 'Zu Amazon' : 'Zum Shop', 'isw-shop');
           visit.href = url;
           visit.target = '_blank';
           visit.rel = 'noopener';
@@ -385,5 +399,5 @@ function createBasket(cache, pretty, scan, selections, overrides, api) {
       modal.scrollTop = 0;
     }
   };
-  return { attach, update, useList };
+  return { attach, update, useList, reconcile };
 }
