@@ -1,5 +1,7 @@
 # Idealo development notes
 
+- On Windows, Firefox child processes can hold temporary test profile files briefly after the main process exits. Wait for them to release their handles before cleaning up a test profile.
+
 - The public idealo.at site can return HTTP 403 to command-line and headless clients. Test the same-origin request in Chrome. Pause on access errors and respect rate limits.
 - The web search tool can return plain text. Check the return type before reading structured fields.
 

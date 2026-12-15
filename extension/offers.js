@@ -93,13 +93,11 @@ async function compare(product, signal) {
   const page = new URL(response.url);
   const id = page.pathname.match(/\/OffersOfProduct\/(\d+)/i)?.[1];
   if (page.origin !== location.origin || id !== product.id) return null;
-  const html = await response.text();
-  // A detached template keeps all remote scripts, images and frames inert.
-  const template = document.createElement('template');
-  template.innerHTML = html;
-  const best = readOffers(template.content, id);
+  // Read offer data in a separate document. Never insert remote nodes into the wishlist.
+  const doc = new DOMParser().parseFromString(await response.text(), 'text/html');
+  const best = readOffers(doc, id);
   if (best.item || best.total) return best;
-  if (/captcha|access denied|something has gone wrong|zugriff verweigert/i.test(template.content.textContent.slice(0,2000))) {
+  if (/captcha|access denied|something has gone wrong|zugriff verweigert/i.test(doc.documentElement.textContent.slice(0,2000))) {
     throw new Error('Zugriff pausiert. Bitte idealo öffnen und später fortsetzen.');
   }
   return null;

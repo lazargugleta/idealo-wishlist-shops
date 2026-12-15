@@ -1,6 +1,6 @@
 'use strict';
 
-function createBasket(cache, pretty, scan, selections, overrides) {
+function createBasket(cache, pretty, scan, selections, overrides, api) {
   const selected = new Map();
   let listKey, remembered;
   const money = n => pretty.format(n / 100);
@@ -80,8 +80,8 @@ function createBasket(cache, pretty, scan, selections, overrides) {
   }
   async function save() {
     try {
-      if (remembered.size) await chrome.storage.local.set({ [listKey]: [...remembered] });
-      else await chrome.storage.local.remove(listKey);
+      if (remembered.size) await api.storage.local.set({ [listKey]: [...remembered] });
+      else await api.storage.local.remove(listKey);
     } catch {
       dock.hidden = false;
       count.textContent = 'Auswahl konnte nicht gespeichert werden.';
@@ -206,8 +206,8 @@ function createBasket(cache, pretty, scan, selections, overrides) {
       }
       apply.disabled = true;
       try {
-        if (Object.keys(save).length) await chrome.storage.local.set(save);
-        if (remove.length) await chrome.storage.local.remove(remove);
+        if (Object.keys(save).length) await api.storage.local.set(save);
+        if (remove.length) await api.storage.local.remove(remove);
       } catch {
         warning.textContent = 'Versandregeln konnten nicht vollständig gespeichert werden. Bitte erneut versuchen.';
         return;
@@ -302,7 +302,7 @@ function createBasket(cache, pretty, scan, selections, overrides) {
         openAll.disabled = true;
         feedback.textContent = 'Tabs werden geöffnet …';
         try {
-          const { opened } = await chrome.runtime.sendMessage({ type: 'openShop', urls: [...urls] });
+          const { opened } = await api.runtime.sendMessage({ type: 'openShop', urls: [...urls] });
           feedback.textContent = opened === urls.size
             ? (opened === 1 ? '1 Tab geöffnet' : opened + ' Tabs geöffnet')
             : opened + ' von ' + urls.size + ' Tabs geöffnet. Bitte die übrigen Links einzeln öffnen.';

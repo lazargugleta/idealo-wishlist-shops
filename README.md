@@ -2,11 +2,19 @@
 
 Compare sellers on your [idealo.at wishlist](https://www.idealo.at/wishlist/at). Select several items to find a cheaper basket including delivery to Austria. The screenshots use fictional products, shops and prices.
 
-## Install in Chrome
+## Install
 
-1. Extract the ZIP and keep the folder on your computer.
+This independent extension requests product pages automatically when you start a comparison. [Idealo’s terms (§10.2)](https://www.idealo.at/legal/agb) prohibit automated access. Obtain permission before running scans.
+
+### Chrome
+
+1. Download the Chrome ZIP from [Releases](https://github.com/lazargugleta/idealo-wishlist-shops/releases) and extract it to a permanent folder.
 2. Open `chrome://extensions`, enable **Developer mode** and click **Load unpacked**.
 3. Choose the folder containing `manifest.json` (`extension` in this repository). Reload your wishlist.
+
+### Firefox desktop 140 or later
+
+For testing, download the **Firefox** ZIP from [Releases](https://github.com/lazargugleta/idealo-wishlist-shops/releases). Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the ZIP. Reload your wishlist. Firefox removes temporary installations when you restart it. A permanent installation requires Mozilla signing.
 
 ## 1. Choose your items
 
@@ -37,7 +45,7 @@ Click **Speichern und neu berechnen**. The rule applies to baskets across all yo
 
 Chrome saves selections per wishlist and shipping rules per shop in this profile. **Auswahl löschen** clears only the current selection. One-off **Einzelangebot** details reset on reload.
 
-The extension requests product pages from idealo.at and caches offers locally for one hour. It has no separate tracking service. Uninstalling clears the saved data.
+The extension requests product pages from idealo.at and caches offers locally for one hour. It has no separate tracking service. Uninstalling clears the saved data. Read the [privacy notice](PRIVACY.md).
 
 </details>
 
@@ -46,7 +54,7 @@ The extension requests product pages from idealo.at and caches offers locally fo
 
 The basket uses one of each selected item and only the offers it can load. By default, it counts the highest shipping charge once per shop and applies known discounts. Large parcels, coupon restrictions and changing prices can affect checkout. **Beste gefundene Kombination** means the search reached its time limit.
 
-Use **Aktualisieren** for fresh offers. If Idealo limits access, pause and wait. Review [Idealo’s terms](https://www.idealo.at/legal/agb) on automated access before use.
+Use **Aktualisieren** for fresh offers. If Idealo limits access, pause and wait.
 
 </details>
 
@@ -55,4 +63,8 @@ Use **Aktualisieren** for fresh offers. If Idealo limits access, pause and wait.
 
 Run `node test/basket.cjs` and `node test/extension.cjs`. The latter uses Playwright Core and Chromium with local sample data. Set `PWCORE` to the installed module directory if needed.
 
+Run `node build-firefox.cjs` to create `dist/firefox` from the shared source. Use `web-ext lint --source-dir dist/firefox` and `web-ext build --source-dir dist/firefox` to validate and package it.
+
 </details>
+
+Released under the [MIT license](LICENSE).
