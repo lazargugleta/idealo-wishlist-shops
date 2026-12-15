@@ -1,7 +1,7 @@
 'use strict';
 
-// All prices and subtotals are integer cents. Rates apply to Austrian delivery.
-function shippingRules(products) {
+// All prices and subtotals are integer cents.
+function shippingRules(products, austrianDefaults = true) {
   const rules = new Map();
   for (const { offers } of products) {
     for (const { shop, free, fee } of offers) {
@@ -13,10 +13,10 @@ function shippingRules(products) {
   }
   for (const [shop, rule] of rules) {
     if (rule.from) rule.source = 'idealo';
-    else if (shop === 'parfimo.at') {
+    else if (austrianDefaults && shop === 'parfimo.at') {
       rule.from = 12900;
       rule.source = 'https://www.parfimo.at/agb/';
-    } else if (shop === 'deloox.at') {
+    } else if (austrianDefaults && shop === 'deloox.at') {
       rule.from = 3000;
       rule.reduced = 195;
       rule.source = 'https://www.deloox.at/kundenservice.php';

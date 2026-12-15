@@ -2,14 +2,21 @@
 
 (async () => {
   const api = globalThis.browser ?? chrome;
-  const pretty = new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' });
+  const amazon = location.hostname === 'www.amazon.de';
+  const partner = amazon || location.hostname.startsWith('geizhals.');
+  const locale = location.hostname.endsWith('.de') ? 'de-DE' : 'de-AT';
+  const pretty = new Intl.NumberFormat(locale, { style: 'currency', currency: 'EUR' });
+  // Preserve existing Austrian selections and isolate the new sites.
+  const scope = location.hostname === 'www.idealo.at' ? '' : location.hostname + ':';
+  const rateKey = scope + 'shipping:';
+  const cacheKey = scope + 'shop:';
   const hour = 3600000;
   const cache = new Map();
   const selections = new Map();
   const overrides = new Map();
   function readRate(key, value) {
-    if (!key.startsWith('shipping:')) return;
-    const shop = key.slice(9);
+    if (!key.startsWith(rateKey)) return;
+    const shop = key.slice(rateKey.length);
     const valid = n => Number.isInteger(n) && n >= 0 && n <= 99999999;
     const rate = {};
     if (valid(value?.fee)) rate.fee = value.fee;
@@ -27,9 +34,9 @@
   const remove = [];
   for (const [key, value] of Object.entries(await api.storage.local.get(null))) {
     readRate(key, value);
-    if (key.startsWith('selection:') && Array.isArray(value)) selections.set(key, new Set(value));
-    if (!key.startsWith('shop:')) continue;
-    if (Date.now() - value.time < hour) cache.set(key.slice(5), value);
+    if (key.startsWith(scope + 'selection:') && Array.isArray(value)) selections.set(key, new Set(value));
+    if (partner || !key.startsWith(cacheKey)) continue;
+    if (Date.now() - value.time < hour) cache.set(key.slice(cacheKey.length), value);
     else remove.push(key);
   }
   if (remove.length) api.storage.local.remove(remove);
@@ -52,7 +59,9 @@
   const action = bar.querySelector('button');
   let list, entries = [], run, notice = '', route = '';
   const best = entry => cache.get(entry.id)?.[basis.value];
-  const basket = createBasket(cache, pretty, scan, selections, overrides, api);
+  const basket = createBasket(cache, pretty, scan, selections, overrides, api, scope, partner);
+  const sync = partner && listPanel(amazon, cache, pretty, paint);
+  action.hidden = partner;
 
   function paint() {
     if (!list) return;
@@ -115,6 +124,7 @@
       if (!offer) {
         badge.textContent = entry.unavailable ? 'Kein Angebot verfügbar' :
           entry.direct ? 'Einzelangebot · Versand im Shop prüfen' :
+          partner ? 'Shop, Preis oder Versand ergänzen' :
           !id ? 'Produktlink fehlt' : failed.has(id) || cache.has(id)
           ? 'Kein ' + (basis.value === 'total' ? 'Gesamtpreis' : 'Preis') + ' gefunden'
           : run ? 'Wird geprüft …' : 'Noch nicht geprüft';
@@ -128,7 +138,7 @@
       price.textContent = pretty.format(offer[basis.value] / 100);
       amount.append(price, basis.value === 'total' ? ' inkl. Versand' : ' zzgl. Versand');
       badge.title = name + ' · ' + amount.textContent + (offer.coupon ? ' · Gutschein' : '') + ' · ' +
-        new Date(cache.get(id).time).toLocaleTimeString('de-AT');
+        new Date(cache.get(id).time).toLocaleTimeString(locale);
       badge.append(seller, amount);
       if (offer.coupon) {
         const coupon = document.createElement('small');
@@ -142,11 +152,11 @@
       badge.append(actions);
       if (path) {
         const link = document.createElement('a');
-        link.href = path + '#offerlist-head';
+        link.href = path + (partner ? '' : '#offerlist-head');
         link.target = '_blank';
         link.rel = 'noopener';
-        link.setAttribute('aria-label', 'Angebote bei idealo ansehen · ' + name);
-        link.textContent = 'Alle Angebote';
+        link.setAttribute('aria-label', (partner ? 'Produkt ansehen · ' : 'Angebote bei idealo ansehen · ') + name);
+        link.textContent = partner ? 'Produkt' : 'Alle Angebote';
         actions.append(link);
       }
       if (offer.shopUrl) {
@@ -155,7 +165,7 @@
         shop.target = '_blank';
         shop.rel = 'noopener';
         shop.className = 'isw-shop';
-        shop.textContent = 'Zum Shop';
+        shop.textContent = amazon && offer.shopUrl === entry.shopUrl ? 'Zu Amazon' : 'Zum Shop';
         shop.setAttribute('aria-label', 'Zum Shop · ' + name + ' · ' + (card.querySelector('img')?.alt || id));
         actions.append(shop);
       }
@@ -174,6 +184,7 @@
 
   action.onclick = () => scan(entries);
   async function scan(selection, basketOnly = false) {
+    if (partner) return;
     if (run) { run.abort(); return; }
     const items = [...new Map(selection.filter(e => e.id).map(e => [e.id, e])).values()];
     const missing = items.filter(e => !cache.has(e.id) || failed.has(e.id) ||
@@ -200,7 +211,7 @@
           result.time = Date.now();
           cache.set(entry.id, result);
           failed.delete(entry.id);
-          api.storage.local.set({ ['shop:' + entry.id]: result }).catch(() => {
+          api.storage.local.set({ [cacheKey + entry.id]: result }).catch(() => {
             notice = 'Ergebnisse nur in diesem Tab verfügbar.';
           });
           errors = 0;
@@ -224,6 +235,22 @@
   filter.onchange = paint;
 
   function update() {
+    if (partner) {
+      basket.useList(location.pathname.split('/ref=')[0]);
+      observer.disconnect();
+      const data = sync();
+      if (!data?.unchanged) {
+        list = data?.list;
+        entries = data?.entries || [];
+        basket.reconcile(entries);
+        if (list) {
+          list.before(bar);
+          paint();
+        } else bar.remove();
+      }
+      watch();
+      return;
+    }
     const cards = [...document.querySelectorAll('.wishlist-item-tile, .wishlist-item-list')];
     const parent = cards[0]?.parentElement;
     basket.useList(location.pathname);
@@ -242,12 +269,12 @@
   }
   let timer;
   const observer = new MutationObserver(changes => {
-    if (changes.every(c => c.target.closest?.('#isw-dock, #isw-cart'))) return;
+    if (changes.every(c => (c.target.closest ? c.target : c.target.parentElement)?.closest('#isw-dock, #isw-cart, .isw-panel'))) return;
     clearTimeout(timer);
     timer = setTimeout(update, 160);
   });
   function watch() {
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true,
+    observer.observe(document.body, { childList: true, subtree: true, characterData:partner, attributes: true,
       attributeFilter: ['href', 'src', 'data-src', 'data-product-id'] });
   }
   watch();

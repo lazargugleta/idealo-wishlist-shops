@@ -143,3 +143,26 @@
 #isw-cart td .reset { margin:2px 0; padding:4px 6px; font-size:13px }
 #isw-cart .manual div { flex-wrap:wrap; margin-bottom:12px }
 #isw-cart .manual input:first-child { flex:1; min-width:140px }
+/* Keep the native Amazon and Geizhals lists intact. */
+.isw-panel { margin:16px 0; border:1px solid #c7d7e5; border-radius:8px; background:white; color:#10395b; font:15px/1.5 system-ui,sans-serif; text-align:left }
+.isw-panel summary { cursor:pointer; padding:10px 14px; color:#065cb1; font-weight:600 }
+.isw-panel > p { padding:0 14px; margin:4px 0 12px }
+.isw-panel #isw { margin:0; padding:10px 14px; border-radius:0; background:#f4f8fc }
+.isw-panel [hidden] { display:none !important }
+.isw-panel .isw-products { max-height:55vh; overflow:auto; padding:0 14px }
+.isw-panel .isw-product { display:grid; grid-template-columns:125px minmax(0,1fr) minmax(200px,30%); align-items:center; gap:4px 10px; padding:12px 0; border-top:1px solid #dfe7ef; order:var(--isw-order,0) }
+.isw-product > a { color:#10395b; font-size:15px; font-weight:600; overflow-wrap:anywhere }
+.isw-product > small { grid-column:2; color:#546677; font-size:13px }
+.isw-product .isw-badge { grid-column:3; grid-row:1/3; border:0; margin:0; padding:3px }
+.isw-product details { grid-column:1/-1 }
+.isw-product summary { font-size:14px; padding:4px 0 }
+.isw-product form { display:flex; flex-wrap:wrap; gap:6px; margin:6px 0 }
+.isw-product form input,.isw-product details button { box-sizing:border-box; width:130px; flex-grow:1; padding:7px; color:#10395b; background:#fff; border:1px solid #b8cce0; border-radius:4px; font:14px system-ui }
+.isw-product details button { cursor:pointer; width:auto; background:#065cb1; color:#fff }
+.isw-product details div button { background:#edf5ff; color:#10395b; margin:3px }
+.isw-product [role=alert] { color:#972202 }
+@media(max-width:700px){
+  .isw-panel .isw-product { grid-template-columns:1fr }
+  .isw-product > small,.isw-product .isw-badge { grid-column:1; grid-row:auto }
+}
+.isw-return { margin:8px 0; padding:9px 14px; background:#065cb1; color:#fff; border:0; border-radius:5px; font:600 14px system-ui; cursor:pointer }

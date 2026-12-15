@@ -1,28 +1,52 @@
-# Idealo Wishlist Shops
+# Wishlist Shops
 
-[Try the interactive demo and get the extension](https://wishlist-shops.vercel.app/)
+[Try the demo](https://wishlist-shops.vercel.app/) · [Download version 1.7.0 (preview)](https://github.com/lazargugleta/idealo-wishlist-shops/releases/tag/v1.7.0) · [Privacy](PRIVACY.md)
 
-Compare sellers on your [idealo.at wishlist](https://www.idealo.at/wishlist/at). Select several items to find a cheaper basket including delivery to Austria. The screenshots use fictional products, shops and prices.
+Select items, compare sellers and see what you would pay including delivery. The demo and screenshots use fictional offers. The extension controls are in German.
 
-## Install
+## Which lists work?
 
-This independent extension requests product pages automatically when you start a comparison. [Idealo’s terms (§10.2)](https://www.idealo.at/legal/agb) prohibit automated access. Obtain permission before running scans.
+| Website | How to compare |
+| --- | --- |
+| [idealo.at](https://www.idealo.at/wishlist/at) and [idealo.de](https://www.idealo.de/wishlist/de) | Choose **Shops prüfen** to load product offers. Filter by seller or tick **Nach Shop gruppieren** to group items. |
+| [Geizhals.at](https://geizhals.at/wishlists) and [Geizhals.de](https://geizhals.de/wishlists) | Run **Günstigste Anbieter für alle Produkte ermitteln** on Geizhals. Choose **Angebote im Shopvergleich ansehen** in its results to reuse them for a smaller basket. |
+| [Amazon.de](https://www.amazon.de/hz/wishlist/ls) | Open a list, scroll to load the items you want, then expand **Shopvergleich**. Check the seller and shipping. Use **Angebot ergänzen** to fill gaps or compare another offer. |
 
-### Chrome
+Geizhals [already compares whole lists](https://blog.geizhals.at/2019/05/20/smart-shopping-mit-geizhals-teil-2/). Use its own filters to set the maximum number of shops and delivery preferences. Wishlist Shops compares only offers present in those results or added by you. It remembers your selection, applies your shipping rules and can open a whole shop’s offers at once.
 
-1. Download the Chrome ZIP from [Releases](https://github.com/lazargugleta/idealo-wishlist-shops/releases) and extract it to a permanent folder.
-2. Open `chrome://extensions`, enable **Developer mode** and click **Load unpacked**.
+<details>
+<summary>See Geizhals results grouped by shop</summary>
+
+![Geizhals offers for two items, grouped by seller with prices including delivery](docs/geizhals.png)
+
+</details>
+
+On Amazon, a list price alone does not identify a seller or include delivery. Check the product page and enter the actual shipping fee, including **0** for confirmed free delivery. A standard Amazon product link may open a different seller. Add an exact HTTPS offer link when available. Neither Amazon nor Geizhals triggers background product requests.
+
+<details>
+<summary>See where to add Amazon shipping</summary>
+
+![Amazon list with one incomplete offer and the input fields for seller, price, shipping and link](docs/amazon.png)
+
+</details>
+
+**Preview limits.** Geizhals.at and Amazon.de were tested with public lists. Geizhals.de loaded a public list but its live comparison could not be verified. Idealo.de and the German Geizhals comparison were tested with offline samples. Layout changes, unsupported list views and unavailable offers can leave gaps.
+
+## Install the preview
+
+1. Download the [Chrome and Edge ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.7.0/Idealo-Wishlist-Shops-Chrome-1.7.0.zip). Extract it to a permanent folder.
+2. Open **chrome://extensions** or **edge://extensions**, enable **Developer mode** and click **Load unpacked**.
 3. Choose the folder containing `manifest.json` (`extension` in this repository). Reload your wishlist.
 
-### Firefox desktop 140 or later
+On Firefox desktop 140 or later, download the [Firefox ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.7.0/Idealo-Wishlist-Shops-Firefox-1.7.0.zip). Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the ZIP. Firefox removes temporary installations when you restart it.
 
-For testing, download the **Firefox** ZIP from [Releases](https://github.com/lazargugleta/idealo-wishlist-shops/releases). Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the ZIP. Reload your wishlist. Firefox removes temporary installations when you restart it. A permanent installation requires Mozilla signing.
+The preview adds wishlist access on four sites. Your browser may ask you to grant the new permissions. Earlier store builds only support idealo.at.
+
+**Before scanning Idealo**, obtain permission for automated access. Section 10.2 of the [Austrian](https://www.idealo.at/legal/agb) and [German](https://www.idealo.de/legal/agb) terms prohibits it. This project is independent.
 
 ## 1. Choose your items
 
-Click **Shops prüfen** to compare the full list. Keep the tab open. **Inkl. Versand** includes shipping. Filter with **Alle Shops** or tick **Nach Shop gruppieren** to group items by their cheapest seller.
-
-For a quick basket, skip the full scan. Tick **Auswählen** on the items you want and click **Warenkorb berechnen**.
+Tick **Auswählen** and click **Warenkorb berechnen**. On Idealo, this loads just the selected products if needed. Keep the tab open. **Inkl. Versand** includes shipping.
 
 ![Sample wishlist with Iris and Ambra selected and the Warenkorb berechnen button below the cards](docs/wishlist.png)
 
@@ -40,14 +64,14 @@ Open **Versandkosten und Grenzen bearbeiten**. For €4.90 shipping and free del
 
 ![The saved Duftgarten rule with its three amounts, Zurücksetzen and the save button](docs/shipping.png)
 
-Click **Speichern und neu berechnen**. The rule applies to baskets across all your wishlists. To restore one shop’s defaults, click **Zurücksetzen** beside it and save again.
+Click **Speichern und neu berechnen**. The rule applies to baskets across all your wishlists on that website. To restore one shop’s defaults, click **Zurücksetzen** beside it and save again.
 
 <details>
-<summary>What does Chrome remember?</summary>
+<summary>What does the browser remember?</summary>
 
-Chrome saves selections per wishlist and shipping rules per shop in this profile. **Auswahl löschen** clears only the current selection. One-off **Einzelangebot** details reset on reload.
+The extension saves selections by website and list, and shipping rules by website and seller. **Auswahl löschen** clears only the current selection. Manually entered offers reset on reload.
 
-The extension requests product pages from idealo.at and caches offers locally for one hour. It has no separate tracking service. Uninstalling clears the saved data. Read the [privacy notice](PRIVACY.md).
+Idealo offers are cached locally for one hour. Other sites’ offers stay on the page. It has no separate tracking service. Uninstalling clears the saved data. Read the [privacy notice](PRIVACY.md).
 
 </details>
 
@@ -63,7 +87,7 @@ Use **Aktualisieren** for fresh offers. If Idealo limits access, pause and wait.
 <details>
 <summary>Developer tests</summary>
 
-Run `node test/basket.cjs` and `node test/extension.cjs`. The latter uses Playwright Core and Chromium with local sample data. Set `PWCORE` to the installed module directory if needed.
+Run `node test/basket.cjs` and `node test/extension.cjs`, then `node test/lists.cjs`. Browser tests use Playwright Core and Chromium with local sample data. Set `PWCORE` to the installed module directory if needed.
 
 Run `node build-firefox.cjs` to create `dist/firefox` from the shared source. Use `web-ext lint --source-dir dist/firefox` and `web-ext build --source-dir dist/firefox` to validate and package it.
 

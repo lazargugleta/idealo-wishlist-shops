@@ -1,13 +1,17 @@
 {
   "manifest_version": 3,
   "name": "Merkzettel · Shopvergleich",
-  "description": "Sieh den günstigsten Shop inkl. Versand direkt auf deinem idealo.at-Merkzettel. Filtere und gruppiere die Produkte nach Shop.",
-  "version": "1.6.0",
+  "description": "Vergleiche Angebote und Versand auf Merkzetteln von idealo und Geizhals (AT/DE) sowie auf Amazon.de-Wunschlisten.",
+  "version": "1.7.0",
   "permissions": ["storage"],
   "background": { "service_worker": "tabs.js" },
   "content_scripts": [{
-    "matches": ["https://www.idealo.at/wishlist/*"],
-    "js": ["offers.js", "basket.js", "picker.js", "wishlist.js"],
+    "matches": [
+      "https://www.idealo.at/wishlist/*", "https://www.idealo.de/wishlist/*",
+      "https://geizhals.at/wishlists/*", "https://geizhals.de/wishlists/*",
+      "https://www.amazon.de/hz/wishlist/ls/*", "https://www.amazon.de/registry/wishlist/*"
+    ],
+    "js": ["offers.js", "basket.js", "picker.js", "lists.js", "wishlist.js"],
     "css": ["wishlist.css"]
   }]
 }

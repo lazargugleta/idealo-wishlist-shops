@@ -3,7 +3,8 @@
 const api = globalThis.browser ?? chrome;
 api.runtime.onMessage.addListener((message, sender, reply) => {
   if (message?.type !== 'openShop' || sender.id !== api.runtime.id ||
-      sender.frameId !== 0 || !sender.tab || !sender.url?.startsWith('https://www.idealo.at/wishlist/') ||
+      sender.frameId !== 0 || !sender.tab || !sender.url ||
+      !api.runtime.getManifest().content_scripts[0].matches.some(pattern => sender.url.startsWith(pattern.slice(0,-1))) ||
       !Array.isArray(message.urls) || !message.urls.length) return;
 
   const urls = [...new Set(message.urls)];

@@ -49,7 +49,7 @@ for (const button of document.querySelectorAll('[data-browser]')) {
     ] : [
       'Download the Chromium ZIP and extract it to a permanent folder.',
       'Open ' + browser + '://extensions and enable Developer mode.',
-      'Choose “Load unpacked” and select the folder containing manifest.json. Reload your idealo.at wishlist.'
+      'Choose “Load unpacked” and select the folder containing manifest.json. Reload your wishlist.'
     ];
     dialog.querySelector('img').src = browser + '.png';
     dialog.querySelector('h2').textContent = 'Install on ' + name;
@@ -58,7 +58,7 @@ for (const button of document.querySelectorAll('[data-browser]')) {
       item.textContent = text;
       return item;
     }));
-    const version = '1.6.0';
+    const version = '1.7.0';
     const build = firefox ? 'Firefox' : 'Chrome';
     dialog.querySelector('#zip').href = 'https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v' + version + '/Idealo-Wishlist-Shops-' + build + '-' + version + '.zip';
     dialog.querySelector('.version').href = 'https://github.com/lazargugleta/idealo-wishlist-shops/releases/tag/v' + version;

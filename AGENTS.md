@@ -1,5 +1,7 @@
 # Idealo development notes
 
+- Geizhals renders its comparison in a temporary dialog. Use the offline fixture to test list changes. Stop live checks on HTTP 429.
+
 - When Vercel cannot find a visible GitHub repository, check its GitHub login connection. The Git namespaces API needs personal scope (`-q 'teamId='` in the Vercel CLI). A 401 can look like a missing repository during linking.
 
 - Chromium can reject cross-origin font preloads from a local file URL. Use the local CSS font declaration for the offline website tests.
