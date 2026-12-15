@@ -214,7 +214,7 @@ function createBasket(cache, pretty, scan) {
         const url = o.shopUrl || o.product.shopUrl;
         if (url) {
           urls.add(url);
-          const visit = add(line, 'a', 'Zum Shop ↗', 'isw-shop');
+          const visit = add(line, 'a', 'Zum Shop', 'isw-shop');
           visit.href = url;
           visit.target = '_blank';
           visit.rel = 'noopener';

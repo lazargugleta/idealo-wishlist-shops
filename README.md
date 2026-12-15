@@ -14,12 +14,12 @@ A Chrome extension for the Austrian [Idealo Merkzettel](https://www.idealo.at/wi
 - Use **Alle Shops** to show the products for which one seller wins. **Nach Shop gruppieren** puts sellers with the most wins first. This only changes your view. Your saved items stay in place.
 - Switch between **Inkl. Versand** and **Ohne Versand** without another scan. **Gutschein** flags a price that may require a coupon. Move the pointer over a result to see its check time.
 - Click **Anhalten** to pause or **Weiter prüfen** to check missing products. **Aktualisieren** rechecks a completed list. If the site limits access, wait before continuing. Open the product to verify an offer before buying.
-- Click **Zum Shop ↗** to open the seller's page for the listed offer in a new tab. The separate arrow opens the Idealo comparison. After upgrading, use **Aktualisieren** to add links to older cached cards.
+- Click **Zum Shop** to open the seller's page for the listed offer in a new tab. **Alle Angebote** opens the Idealo comparison. Hover over a shortened seller name for its full label. After upgrading, use **Aktualisieren** to add links to older cached cards.
 
 ## Pick a basket
 
 1. Tick **Auswählen** on the cards you want, then click **Warenkorb berechnen**. You can skip the full list scan. Only selected products without recent basket data need a new request.
-2. Read the recommended products, item prices, postage and subtotal for each seller. The comparison uses one unit per selected product. Savings compare this plan with buying each product separately at its cheapest delivered price under the same rules. Click **Zum Shop ↗** beside each perfume for the recommended offer. The perfume name opens the price comparison. The basket can recommend a different seller from the card.
+2. Read the recommended products, item prices, postage and subtotal for each seller. The comparison uses one unit per selected product. Savings compare this plan with buying each product separately at its cheapest delivered price under the same rules. Click **Zum Shop** beside each perfume for the recommended offer. The perfume name opens the price comparison. The basket can recommend a different seller from the card.
 3. Clear **Gutscheinpreise berücksichtigen** to exclude offers that require coupons. Verify voucher eligibility at checkout. Discounts may not combine.
 4. Open **Versandkosten und Grenzen bearbeiten** to change the flat fee, threshold and reduced fee. Set **Dann** to 0 for free shipping. Leave **Ab** blank for no threshold. Click **Neu berechnen**. **Zurücksetzen** restores the detected rules.
 5. Press Escape to return to the list. **Auswahl löschen** clears only the local basket. Reloading the page clears your selection and manual adjustments.
