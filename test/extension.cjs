@@ -26,7 +26,8 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
 (async()=>{
   const ctx=await chromium.launchPersistentContext('',{
     channel:'chromium',headless:true,
-    args:['--disable-extensions-except='+ext,'--load-extension='+ext]
+    // Browser-initiated navigations from tabs.create can bypass Playwright routing.
+    args:['--host-resolver-rules=MAP * ~NOTFOUND','--disable-extensions-except='+ext,'--load-extension='+ext]
   });
   try {
     const page=ctx.pages()[0];
@@ -110,6 +111,20 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     assert.deepEqual(departures,[targets[0]]);
     await shopTab.close();
     assert.ok(await cart.isVisible());
+    const all=cart.getByRole('button',{name:'Alle öffnen (2) · A.at'});
+    await all.evaluate(button=>button.click());
+    assert.deepEqual(departures,[targets[0]],'Ignore clicks synthesized by page scripts');
+    const bothReady=ctx.waitForEvent('page',{predicate:()=>ctx.pages().length===3,timeout:6000});
+    await Promise.all([bothReady,all.click()]);
+    await cart.getByText('2 Tabs geöffnet',{exact:true}).waitFor();
+    const tabs=ctx.pages().filter(p=>p!==page);
+    assert.equal(tabs.length,2);
+    // The local error document retains the original HTTPS navigation in Resource Timing.
+    const destination=tab=>tab.evaluate(()=>performance.getEntriesByType('navigation')[0].name);
+    assert.deepEqual((await Promise.all(tabs.map(destination))).sort(),targets);
+    assert.ok(await cart.isVisible());
+    assert.ok(await page.evaluate(()=>document.visibilityState==='visible'));
+    await Promise.all(tabs.map(tab=>tab.close()));
     await cart.locator('summary').click();
     await cart.getByLabel('A.at ab',{exact:true}).fill('52,27');
     await cart.locator('.apply').click();
@@ -145,8 +160,8 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await page.evaluate(() => {
       document.querySelector('.wishlist-item-list--container').insertAdjacentHTML('beforeend',
         '<div class="wishlist-item-list"><a href="/preisvergleich/OffersOfProduct/210000005.html">Zur Zeit keine Angebote</a></div>'+
-        '<div class="wishlist-item-list">€ 34,00 inkl. MwSt.</div>'+
-        '<div class="wishlist-item-list"><a href="/relocator/relocate?type=oc_offer">Zum Produkt</a></div>');
+        '<div class="wishlist-item-list"><h3>Manual</h3>€ 34,00 inkl. MwSt.</div>'+
+        '<div class="wishlist-item-list"><h3>Direct</h3><a href="/relocator/relocate?type=oc_offer&offerKey=one&sid=123">Zum Produkt</a></div>');
     });
     await page.locator('#isw small').filter({hasText:'1 von 4 mit Shop · 2 Einzelangebote · 1 ohne Angebot'}).waitFor();
     assert.equal(await button.textContent(),'Aktualisieren');
@@ -165,8 +180,26 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     assert.equal(await links.first().getAttribute('href'),'https://example.org/perfume');
     assert.match(await cart.locator('.total').innerText(),/37,45/);
     await page.keyboard.press('Escape');
+    await picks.nth(0).check();
+    await picks.nth(2).check();
+    await open.click();
+    const second=cart.locator('.manual').locator('div').nth(1);
+    await second.locator('input').nth(0).fill('Shop B');
+    await second.locator('input').nth(1).fill('45');
+    await second.locator('input').nth(2).fill('2');
+    await second.locator('button').click();
+    assert.ok(await cart.getByRole('button',{name:'Alle öffnen (0) · A.at'}).isDisabled());
+    assert.equal(await cart.locator('.open-all').count(),3);
+    await Promise.all([ctx.waitForEvent('page',{timeout:6000}),
+      cart.getByRole('button',{name:'Alle öffnen (1) · Shop B'}).click()]);
+    await cart.getByText('1 Tab geöffnet',{exact:true}).waitFor();
+    const other=ctx.pages().filter(p=>p!==page);
+    assert.equal(other.length,1);
+    assert.equal(await destination(other[0]),base+'/relocator/relocate?type=oc_offer&offerKey=one&sid=123');
+    await other[0].close();
+    await page.keyboard.press('Escape');
     assert.deepEqual(requests,[0,1,2,3,4]);
     assert.deepEqual(errors,[]);
-    console.log('Passed: Chrome MV3 load, shipping, coupons, merchants, unknown prices, filter, grouping, item prices, cache, 69 cards, HTTP 429, row view.');
+    console.log('Passed: Chrome MV3, single and multi-tab shop links, shop isolation, missing links, shipping, coupons, filtering, 69 cards, HTTP 429, row view.');
   } finally {await ctx.close()}
 })().catch(err=>{console.error(err);process.exitCode=1});

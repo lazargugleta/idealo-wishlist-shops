@@ -197,7 +197,11 @@ function createBasket(cache, pretty, scan) {
       const block = add(bill, 'section', null, 'order');
       const head = add(block, 'div');
       add(head, 'strong', shop);
+      const urls = new Set();
+      const openAll = add(head, 'button', '', 'open-all');
       add(head, 'strong', money(group.subtotal + group.shipping));
+      const feedback = add(block, 'small', '', 'tab-status');
+      feedback.setAttribute('role', 'status');
       for (const o of group.items) {
         const line = add(block, 'div', null, 'purchase');
         const link = add(line, o.product.path ? 'a' : 'span', o.product.name + (o.coupon ? ' · Gutschein' : ''));
@@ -209,6 +213,7 @@ function createBasket(cache, pretty, scan) {
         add(line, 'span', money(o.item));
         const url = o.shopUrl || o.product.shopUrl;
         if (url) {
+          urls.add(url);
           const visit = add(line, 'a', 'Zum Shop ↗', 'isw-shop');
           visit.href = url;
           visit.target = '_blank';
@@ -218,6 +223,24 @@ function createBasket(cache, pretty, scan) {
           add(line, 'small', 'Kein Shoplink');
         }
       }
+      openAll.textContent = 'Alle öffnen (' + urls.size + ')';
+      openAll.setAttribute('aria-label', openAll.textContent + ' · ' + shop);
+      openAll.disabled = !urls.size;
+      openAll.onclick = async event => {
+        if (!event.isTrusted || openAll.disabled) return;
+        openAll.disabled = true;
+        feedback.textContent = 'Tabs werden geöffnet …';
+        try {
+          const { opened } = await chrome.runtime.sendMessage({ type: 'openShop', urls: [...urls] });
+          feedback.textContent = opened === urls.size
+            ? (opened === 1 ? '1 Tab geöffnet' : opened + ' Tabs geöffnet')
+            : opened + ' von ' + urls.size + ' Tabs geöffnet. Bitte die übrigen Links einzeln öffnen.';
+        } catch {
+          feedback.textContent = 'Öffnen fehlgeschlagen. Bitte die Links einzeln öffnen.';
+        } finally {
+          openAll.disabled = false;
+        }
+      };
       const foot = add(block, 'div', null, 'shipping');
       const label = rule.from ? (rule.reduced ? money(rule.reduced) + ' Versand' : 'Gratisversand') + ' ab ' + money(rule.from) : 'Versand';
       add(foot, 'span', 'Warenwert ' + money(group.subtotal) + ' · ' + label);
