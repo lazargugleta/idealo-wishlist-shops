@@ -1,7 +1,8 @@
 'use strict';
 
-chrome.runtime.onMessage.addListener((message, sender, reply) => {
-  if (message?.type !== 'openShop' || sender.id !== chrome.runtime.id ||
+const api = globalThis.browser ?? chrome;
+api.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.type !== 'openShop' || sender.id !== api.runtime.id ||
       sender.frameId !== 0 || !sender.tab || !sender.url?.startsWith('https://www.idealo.at/wishlist/') ||
       !Array.isArray(message.urls) || !message.urls.length) return;
 
@@ -11,7 +12,7 @@ chrome.runtime.onMessage.addListener((message, sender, reply) => {
     if (!url || url.protocol !== 'https:' || url.username || url.password) return;
   }
   const windowId = sender.tab.windowId;
-  Promise.allSettled(urls.map(url => chrome.tabs.create({ windowId, url, active: false })))
+  Promise.allSettled(urls.map(url => api.tabs.create({ windowId, url, active: false })))
     .then(results => reply({ opened: results.filter(r => r.status === 'fulfilled').length }));
   return true;
 });
