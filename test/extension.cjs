@@ -1,0 +1,101 @@
+// Run with Node and an installed Playwright Chromium. No live shopping traffic.
+const { chromium } = require(process.env.PWCORE || 'playwright-core');
+const path = require('node:path');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const ext = path.resolve(__dirname, '../extension');
+const base = 'https://www.idealo.at';
+const href = i => '/preisvergleich/OffersOfProduct/' + (210000000+i) + '_-product.html';
+function card(i, type='tile') {
+  return '<div class="wishlist-item wishlist-item-'+type+'"><div class="wishlist-item-'+type+'-front--wrapper">'+
+    '<a class="wishlist-item-'+type+'-front" href="'+href(i)+'">'+
+    '<div class="wishlist-item-'+type+'-front-details"><strong>Produkt '+i+'</strong><br>€ 26,13</div></a></div></div>';
+}
+const offer = (shop,item,shipping,merchant='',voucher=false) =>
+  '<li class="productOffers-listItem"><a class="productOffers-listItemOfferPrice">€&nbsp;'+item+' <span>€ 260,00/Liter</span></a>'+
+  '<div class="productOffers-listItemOfferShippingDetails"><a>'+shipping+'</a></div>'+
+  '<img class="productOffers-listItemOfferShopV2LogoImage" alt="'+shop+' (AT) - Shop aus Wien">'+
+  '<div class="productOffers-listItemOfferShopV2MarketPlaceMerchantName">'+merchant+'</div>'+
+  (voucher?'<span class="productOffers-listItemOfferInfoTag--voucher">Gutschein</span>':'')+'</li>';
+const normal = offer('A.at','26,13','€ 33,12 inkl. Versand') +
+  offer('B.at','26,29','€ 33,19 inkl. Versand') +
+  offer('Marktplatz','30,16','€ 30,16 inkl. Versand','Shop C',true);
+const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
+  offer('B.at','20,00','zzgl. € 3,99 Versand'),normal];
+(async()=>{
+  const ctx=await chromium.launchPersistentContext('',{
+    channel:'chromium',headless:true,
+    args:['--disable-extensions-except='+ext,'--load-extension='+ext]
+  });
+  try {
+    const page=ctx.pages()[0];
+    const errors=[], requests=[];
+    page.setDefaultTimeout(7500);
+    page.on('pageerror',err=>errors.push(err.message));
+    const css=process.env.WISH_CSS ? fs.readFileSync(process.env.WISH_CSS,'utf8') : '';
+    await ctx.route('**/*',async route=>{
+      const u = new URL(route.request().url());
+      if (u.origin!==base) return route.abort();
+      if (u.pathname.startsWith('/wishlist/')) {
+        const size=u.search ? 69 : 4;
+        return route.fulfill({ contentType:'text/html; charset=utf-8',body:
+          '<!DOCTYPE html><html lang="de"><style>'+css+'</style><body style="background:#f5f5f5"><main class="wishlist-container"><h1>Testliste</h1><div class="wishlist-item-tile--container">'+
+          Array.from({length:size},(_,i)=>i===1 ?
+            '<div class="wishlist-item wishlist-item-tile"><div class="wishlist-item-tile-front">Produkt 1<img class="wishlist-image" data-src="https://cdn.idealo.com/folder/Product/210000/0/210000001/s2_product/name.jpg"></div></div>' :
+            card(i)).join('')+'</div></main></body></html>'});
+      }
+      const id=u.pathname.match(/OffersOfProduct\/(\d+)/)?.[1];
+      if (!id) return route.abort();
+      const i=+id-210000000;
+      requests.push(i);
+      if (i===4) return route.fulfill({status:429,body:'Paused'});
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:'<ul>'+scenarios[i]+'</ul>'});
+    });
+    const url=base+'/wishlist/at';
+    await page.goto(url);
+    const button=page.locator('#isw button'), badges=page.locator('.isw-badge');
+    await button.click();
+    await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
+    assert.deepEqual(requests,[0,1,2,3]);
+    const labels=await badges.allTextContents();
+    assert.match(labels[0],/Shop C · Marktplatz.*30,16.*Gutschein/);
+    assert.match(labels[1],/1\.005,99/);
+    assert.equal(await badges.nth(1).locator('a').getAttribute('href'),'/preisvergleich/OffersOfProduct/210000001.html#offerlist-head');
+    assert.match(labels[2],/Kein Gesamtpreis/);
+    await page.locator('#isw input').check();
+    const headings=page.locator('.isw-heading');
+    assert.equal(await headings.count(),3);
+    assert.equal(await headings.first().innerText(),'Shop C · Marktplatz · 2');
+    const boxes=await badges.evaluateAll(nodes=>nodes.map(node=>node.getBoundingClientRect().top));
+    assert.ok(boxes[3] < boxes[1], 'Cards must move with their group');
+    const filter=page.locator('#isw select').last();
+    await filter.selectOption('Shop C · Marktplatz');
+    assert.equal(await page.locator('.isw-badge:visible').count(),2);
+    await filter.selectOption('*');
+    await filter.selectOption({label:'Ohne Ergebnis (1)'});
+    assert.equal(await page.locator('.isw-badge:visible').count(),1);
+    await filter.selectOption('*');
+    await page.locator('#isw select').first().selectOption('item');
+    assert.match(await badges.first().innerText(),/A.at.*\s+€\s*26,13/);
+    assert.equal(await headings.count(),2);
+    await page.locator('#isw select').first().selectOption('total');
+    await page.locator('#isw input').uncheck();
+    await page.reload();
+    await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
+    assert.equal(requests.length,4);
+    await page.goto(url+'?large');
+    await page.locator('#isw small').filter({hasText:'3 von 69'}).waitFor();
+    await button.click();
+    await page.locator('#isw small').filter({hasText:'HTTP 429'}).waitFor();
+    assert.deepEqual(requests,[0,1,2,3,4]);
+    await page.evaluate(row=>{
+      document.querySelector('.wishlist-item-tile--container').outerHTML =
+        '<div class="wishlist-item-list--container">'+row+'</div>';
+    },card(1,'list'));
+    await page.locator('.wishlist-item-list .isw-badge').waitFor();
+    assert.equal(await page.locator('#isw').count(),1);
+    assert.match(await badges.first().textContent(),/A.at/);
+    assert.deepEqual(errors,[]);
+    console.log('Passed: Chrome MV3 load, shipping, coupons, merchants, unknown prices, filter, grouping, item prices, cache, 69 cards, HTTP 429, row view.');
+  } finally {await ctx.close()}
+})().catch(err=>{console.error(err);process.exitCode=1});

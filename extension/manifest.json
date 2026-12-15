@@ -1,0 +1,12 @@
+{
+  "manifest_version": 3,
+  "name": "Merkzettel · Shopvergleich",
+  "description": "Sieh den günstigsten Shop inkl. Versand direkt auf deinem idealo.at-Merkzettel. Filtere und gruppiere die Produkte nach Shop.",
+  "version": "1.0.0",
+  "permissions": ["storage"],
+  "content_scripts": [{
+    "matches": ["https://www.idealo.at/wishlist/*"],
+    "js": ["offers.js", "wishlist.js"],
+    "css": ["wishlist.css"]
+  }]
+}
