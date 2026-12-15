@@ -153,9 +153,12 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await cart.locator('summary').click();
     await cart.getByLabel('A.at ab',{exact:true}).fill('52,27');
     await cart.locator('.apply').click();
+    await cart.locator('details[open]').waitFor({state:'hidden'});
     assert.match(await cart.locator('.total').innerText(),/59,25.*inkl\. Versand/);
     await cart.locator('summary').click();
     await cart.locator('.reset').click();
+    await cart.locator('.apply').click();
+    await cart.locator('details[open]').waitFor({state:'hidden'});
     await cart.locator('.vouchers input').uncheck();
     assert.match(await cart.locator('.total').innerText(),/52,26.*inkl\. Versand/);
     await page.keyboard.press('Escape');
@@ -231,10 +234,35 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await picks.nth(3).check();
     await picks.nth(0).check();
     await picks.nth(3).uncheck();
-    await page.goto(url+'/list/second');
+    const peer=await ctx.newPage();
+    await peer.goto(url+'/list/second');
+    await peer.locator('.isw-select input').nth(3).check();
+    await open.click();
+    await cart.locator('summary').click();
+    const rate=(p,name)=>p.getByLabel(name,{exact:true});
+    const saveRates=async p=>{
+      await p.locator('#isw-cart .apply').click();
+      await p.locator('#isw-cart details[open]').waitFor({state:'hidden',timeout:4000});
+    };
+    await rate(page,'A.at Versand').fill('1,99');
+    await rate(page,'A.at ab').fill('26,14');
+    await rate(page,'B.at Versand').fill('-1');
+    await cart.locator('.apply').click();
+    assert.match(await cart.locator('[role=alert]').innerText(),/Ungültige Versandkosten/);
+    await rate(page,'B.at Versand').fill('15');
+    await saveRates(page);
+    assert.match(await cart.locator('.total').innerText(),/28,12/);
+    // The second tab predates the save. Reopening its basket must see the shared rates.
+    await peer.getByRole('button',{name:'Warenkorb berechnen'}).click();
+    assert.match(await peer.locator('#isw-cart .total').innerText(),/28,12/);
+    await peer.locator('#isw-cart summary').click();
+    await rate(peer,'A.at ab').fill('26,13');
+    await saveRates(peer);
+    assert.match(await peer.locator('#isw-cart .total').innerText(),/26,13/);
+    await peer.close();
+    await page.goto(url+'/list/empty');
     await picks.first().waitFor();
     assert.equal(await page.locator('.isw-select input:checked').count(),0);
-    await picks.nth(3).check();
     await ctx.close();
     ctx=await launch();
     await ctx.route('**/*',handleRequest);
@@ -244,10 +272,35 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
       await reopened.goto(url+'/list/'+list+'/?sort=price');
       await reopened.getByText('1 ausgewählt',{exact:true}).waitFor();
       assert.ok(await reopened.getByLabel('Auswählen · '+product).isChecked());
+      await reopened.getByRole('button',{name:'Warenkorb berechnen'}).click();
+      const basket=reopened.locator('#isw-cart');
+      assert.match(await basket.locator('.total').innerText(),list==='electronics'?/26,13/:/30,16/);
+      await basket.locator('summary').click();
+      assert.equal(await rate(reopened,'B.at Versand').inputValue(),'15,00');
+      if (list==='electronics') {
+        assert.equal(await rate(reopened,'A.at Versand').inputValue(),'1,99');
+        assert.equal(await rate(reopened,'A.at ab').inputValue(),'26,13');
+        assert.equal(await rate(reopened,'A.at dann').inputValue(),'0,00');
+        await basket.getByRole('button',{name:'A.at zurücksetzen'}).click();
+        await saveRates(reopened);
+      } else {
+        assert.equal(await rate(reopened,'A.at Versand').inputValue(),'');
+        assert.equal(await rate(reopened,'A.at ab').inputValue(),'52,26');
+        assert.equal(await basket.locator('.rules .reset').count(),1);
+        await rate(reopened,'A.at Versand').fill('0');
+        await rate(reopened,'A.at ab').fill('');
+        await saveRates(reopened);
+        await reopened.reload();
+        await reopened.getByRole('button',{name:'Warenkorb berechnen'}).click();
+        assert.match(await basket.locator('.total').innerText(),/26,13/);
+        await basket.locator('summary').click();
+        assert.equal(await rate(reopened,'A.at Versand').inputValue(),'0,00');
+        assert.equal(await rate(reopened,'A.at ab').inputValue(),'');
+      }
     }
     assert.deepEqual(requests,[0,1,2,3,4]);
     assert.deepEqual(errors,[]);
-    console.log('Passed: Chrome MV3, shop links and isolation, shipping, coupons, filtering, 69 cards, HTTP 429, row view, selections across refresh, lists and browser restart.');
+    console.log('Passed: Chrome MV3, links, shipping, coupons, filters, 69 cards, HTTP 429, row view, selections, saved shop rates across tabs, lists and restart, per-shop reset.');
   } finally {
     await ctx.close();
     fs.rmSync(profile,{recursive:true,force:true,maxRetries:3});

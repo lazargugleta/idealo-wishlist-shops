@@ -1,7 +1,7 @@
 'use strict';
 
-function createBasket(cache, pretty, scan, selections) {
-  const selected = new Map(), overrides = new Map();
+function createBasket(cache, pretty, scan, selections, overrides) {
+  const selected = new Map();
   let listKey, remembered;
   const money = n => pretty.format(n / 100);
   const decimal = n => n == null ? '' : (n / 100).toFixed(2).replace('.', ',');
@@ -35,10 +35,9 @@ function createBasket(cache, pretty, scan, selections) {
       <section class="manual"></section>
       <section class="bill" aria-live="polite"></section>
       <details><summary>Versandkosten und Grenzen bearbeiten</summary>
-        <p>Standard je Shop ist der höchste Versand der zugeteilten Artikel, einmal pro Bestellung. Ab der Grenze gilt der reduzierte Betrag. Für Gratisversand 0 eintragen. Alle Angaben in Euro.</p>
+        <p>Die gespeicherten Werte gelten für diesen Shop in allen Merkzetteln auf diesem Gerät. Versand leer lassen für den höchsten Einzelversand. Für Gratisversand ab einem Bestellwert bei „Dann“ 0 eintragen. Alle Angaben in Euro.</p>
         <div class="rules"></div>
-        <button type="button" class="apply">Neu berechnen</button>
-        <button type="button" class="reset">Zurücksetzen</button>
+        <button type="button" class="apply">Speichern und neu berechnen</button>
         <p role="alert"></p>
       </details>
       <p class="note">Je ein Stück. Nur geladene Angebote mit Preis und Versand. Schwellen beziehen sich auf den Warenwert nach Rabatt. Gutscheine, Versand und Verfügbarkeit bitte vor dem Kauf im Shop prüfen.</p>
@@ -141,7 +140,7 @@ function createBasket(cache, pretty, scan, selections) {
     return input;
   }
 
-  function editRates(rules) {
+  function editRates(rules, detected) {
     editor.replaceChildren();
     warning.textContent = '';
     const table = add(editor, 'table');
@@ -153,7 +152,8 @@ function createBasket(cache, pretty, scan, selections) {
       const rule = rules.get(shop);
       const label = row.insertCell();
       add(label, 'span', shop);
-      if (rule.source?.startsWith('https:')) {
+      if (overrides.has(shop)) add(label, 'small', 'Gespeichert');
+      else if (rule.source?.startsWith('https:')) {
         const a = add(label, 'a', 'Versandinfo ↗');
         a.href = rule.source;
         a.target = '_blank';
@@ -162,12 +162,27 @@ function createBasket(cache, pretty, scan, selections) {
       const base = field(row.insertCell(), shop + ' Versand', rule.fee, 'bis ' + decimal(rule.maxFee));
       const from = field(row.insertCell(), shop + ' ab', rule.from, '–');
       const reduced = field(row.insertCell(), shop + ' dann', rule.reduced);
-      for (const input of [base, from, reduced]) input.oninput = () => { row.dataset.edited = 'yes'; };
+      for (const input of [base, from, reduced]) input.oninput = () => { input.dataset.edited = 'yes'; };
+      if (overrides.has(shop)) {
+        const reset = add(label, 'button', 'Zurücksetzen', 'reset');
+        reset.setAttribute('aria-label', shop + ' zurücksetzen');
+        reset.onclick = () => {
+          const defaults = detected.get(shop);
+          base.value = '';
+          from.value = decimal(defaults.from);
+          reduced.value = decimal(defaults.reduced);
+          for (const input of [base, from, reduced]) delete input.dataset.edited;
+          row.dataset.reset = 'yes';
+          label.querySelector('small').textContent = 'Standard nach Speichern';
+          reset.remove();
+        };
+      }
     }
-    modal.querySelector('.apply').onclick = () => {
+    const apply = modal.querySelector('.apply');
+    apply.onclick = async () => {
       const changes = new Map();
       for (const row of tbody.rows) {
-        if (!row.dataset.edited) continue;
+        if (!row.dataset.reset && !row.querySelector('[data-edited]')) continue;
         const shop = row.cells[0].querySelector('span').textContent;
         const [base, threshold, after] = row.querySelectorAll('input');
         const fee = cents(base), from = cents(threshold), reduced = cents(after);
@@ -176,9 +191,33 @@ function createBasket(cache, pretty, scan, selections) {
           warning.textContent = 'Ungültige Versandkosten für ' + shop + '. Beispiel 4,95';
           return;
         }
-        changes.set(shop, { fee, from, reduced, source: 'angepasst' });
+        const rate = row.dataset.reset ? {} : { ...overrides.get(shop) };
+        if (base.dataset.edited) {
+          if (fee == null) delete rate.fee;
+          else rate.fee = fee;
+        }
+        if (threshold.dataset.edited || after.dataset.edited) Object.assign(rate, { from, reduced });
+        changes.set(shop, rate);
       }
-      changes.forEach((value, shop) => overrides.set(shop, value));
+      const save = {}, remove = [];
+      for (const [shop, rate] of changes) {
+        if (Object.keys(rate).length) save['shipping:' + shop] = rate;
+        else remove.push('shipping:' + shop);
+      }
+      apply.disabled = true;
+      try {
+        if (Object.keys(save).length) await chrome.storage.local.set(save);
+        if (remove.length) await chrome.storage.local.remove(remove);
+      } catch {
+        warning.textContent = 'Versandregeln konnten nicht vollständig gespeichert werden. Bitte erneut versuchen.';
+        return;
+      } finally {
+        apply.disabled = false;
+      }
+      for (const [shop, rate] of changes) {
+        if (Object.keys(rate).length) overrides.set(shop, rate);
+        else overrides.delete(shop);
+      }
       render();
       modal.querySelector('details').open = false;
       modal.scrollTop = 0;
@@ -193,9 +232,10 @@ function createBasket(cache, pretty, scan, selections) {
         (data && Date.now() - data.time < 3600000 ? data.offers : null) || [];
       return { ...entry, offers: offers.filter(o => coupons.checked || !o.coupon) };
     });
-    const rules = shippingRules(products);
-    for (const [shop, rule] of rules) Object.assign(rule, overrides.get(shop));
-    editRates(rules);
+    const detected = shippingRules(products);
+    const rules = new Map();
+    for (const [shop, rule] of detected) rules.set(shop, { ...rule, ...overrides.get(shop) });
+    editRates(rules, detected);
     const missing = products.filter(p => !p.offers.length);
     if (missing.length) {
       add(bill, 'strong', 'Kein vollständiger Preis für die Auswahl');
@@ -328,7 +368,6 @@ function createBasket(cache, pretty, scan, selections) {
   }
 
   coupons.onchange = render;
-  modal.querySelector('.reset').onclick = () => { overrides.clear(); render(); };
   open.onclick = async () => {
     if (loading) { cancelled = true; await scan([]); return; }
     loading = true;
