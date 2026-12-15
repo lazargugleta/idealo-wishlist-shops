@@ -14,9 +14,16 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
     page.on('requestfailed', r => errors.push(r.url()));
     await page.goto(process.env.SITE_URL || pathToFileURL(path.resolve('dist/site/index.html')).href);
     await page.evaluate(() => document.fonts.ready);
+    const sites = ['idealo.at', 'Geizhals.at', 'idealo.de', 'Geizhals.de', 'Amazon.de'];
+    const domains = page.locator('.hero .sites span');
+    assert.deepEqual(await domains.allTextContents(), sites);
     for (const width of [320,390,768,1024,1440]) {
       await page.setViewportSize({width,height:850});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);
+      assert.ok(await domains.evaluateAll(nodes => nodes.every(node => {
+        const box = node.getBoundingClientRect();
+        return box.width && box.height && box.left >= 0 && box.right <= innerWidth && box.bottom <= innerHeight;
+      })), 'Supported domains outside the first screen at ' + width);
       const saved = await page.locator('.saved').boundingBox();
       const total = await page.locator('.total div').boundingBox();
       assert.ok(saved.x + saved.width < total.x, 'Overlapping totals at ' + width);
@@ -40,13 +47,15 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
         assert.equal(url.host, 'github.com');
         assert.ok(url.pathname.includes(name === 'firefox' ? '-Firefox-' : '-Chrome-'));
         assert.match(await dialog.innerText(), new RegExp(name, 'i'));
+        const instructions = await dialog.innerText();
+        for (const site of sites) assert.ok(instructions.includes(site));
         await page.keyboard.press('Escape');
         assert.ok(!await dialog.isVisible());
       }
     }
 
     const guide = await page.locator('#guide').innerText();
-    for (const site of ['idealo.at', 'idealo.de', 'Geizhals.at', 'Geizhals.de', 'Amazon.de']) assert.ok(guide.includes(site));
+    for (const site of sites) assert.ok(guide.includes(site));
     for (const step of await page.locator('.step').all()) {
       await step.click();
       assert.equal(await step.getAttribute('aria-pressed'), 'true');
