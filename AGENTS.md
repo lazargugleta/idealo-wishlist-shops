@@ -10,3 +10,5 @@
 - A wishlist may contain direct retailer offers and unavailable products. Neither should prevent a completed scan from refreshing.
 - If Chrome's accessibility capture times out during a live test, verify the window visually and avoid taking focus while the user is working.
 - Offline grid fixtures need Idealo's relative positioning on each tile. Otherwise all absolute selection controls overlap.
+- Chrome may confirm tab creation before Playwright exposes the pages. Register page listeners before clicking the shop button and wait for the expected pages.
+- Browser-initiated tabs can bypass Playwright routes. Disable external name resolution in the fixture browser and assert the navigation timing URL since the error page hides it. Give direct-offer fixtures distinct product titles as used by the live list.

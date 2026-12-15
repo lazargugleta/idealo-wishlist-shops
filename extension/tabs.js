@@ -1,0 +1,17 @@
+'use strict';
+
+chrome.runtime.onMessage.addListener((message, sender, reply) => {
+  if (message?.type !== 'openShop' || sender.id !== chrome.runtime.id ||
+      sender.frameId !== 0 || !sender.tab || !sender.url?.startsWith('https://www.idealo.at/wishlist/') ||
+      !Array.isArray(message.urls) || !message.urls.length) return;
+
+  const urls = [...new Set(message.urls)];
+  for (const raw of urls) {
+    const url = typeof raw === 'string' && URL.parse(raw);
+    if (!url || url.protocol !== 'https:' || url.username || url.password) return;
+  }
+  const windowId = sender.tab.windowId;
+  Promise.allSettled(urls.map(url => chrome.tabs.create({ windowId, url, active: false })))
+    .then(results => reply({ opened: results.filter(r => r.status === 'fulfilled').length }));
+  return true;
+});
