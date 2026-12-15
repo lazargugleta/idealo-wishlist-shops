@@ -55,3 +55,61 @@
 .isw-badge strong { display:block; font-size:14px; color:#0a3761 }
 .isw-badge a { position:absolute; top:50%; transform:translateY(-50%); right:4px; padding:5px; font-size:18px; color:#065caf }
 .wishlist-item-list .isw-badge { margin-top:6px }
+.isw-select, #isw-cart, #isw-dock { font:14px/1.45 Roboto,Arial,sans-serif; color:#103657; text-align:left }
+.isw-select {
+  display:inline-flex; gap:7px; align-items:center; padding:6px 10px; margin:0;
+  background:white; border:1px solid #afc4d6; border-radius:5px; cursor:pointer;
+  font-size:13px; font-weight:500;
+}
+.wishlist-item-tile > .isw-select { position:absolute; z-index:4; top:10px; right:10px }
+.wishlist-item-list .isw-select { margin:5px 0 }
+.flipped > .isw-select { display:none }
+.isw-select:has(:checked) { background:#e2f4ff; border-color:#0064b4 }
+.isw-select:focus-within, #isw-cart :focus-visible, #isw-dock :focus-visible { outline:3px solid #ef7900; outline-offset:2px }
+.isw-select input, #isw-cart input[type=checkbox] {
+  margin:0; width:17px; height:17px; appearance:auto; position:static; opacity:1; accent-color:#065caf; cursor:pointer;
+}
+#isw-dock:not([hidden]) {
+  display:flex; position:fixed; z-index:10000; left:50%; bottom:22px; transform:translateX(-50%);
+  background:#0a3761; color:white; padding:10px 14px; align-items:center; justify-content:center;
+  gap:12px; box-shadow:0 6px 24px #06223f40; border-radius:10px; width:max-content; max-width:96vw;
+  flex-wrap:wrap; font-weight:bold;
+}
+#isw-cart button, #isw-dock button {
+  cursor:pointer; padding:10px 15px; border:0; border-radius:5px; margin:0;
+  font:600 14px/1.25 Roboto,Arial,sans-serif; background:#075da8; color:white;
+}
+#isw-dock button { background:white; color:#0a3761 }
+#isw-dock .quiet { background:transparent; color:white; padding:8px; font-weight:400 }
+#isw-dock button:disabled,.isw-select:has(:disabled) { opacity:.65; cursor:default }
+#isw-cart { background:#fff; padding:0; width:min(720px,94vw); max-height:88vh; border:none; margin:auto; border-radius:12px; overflow:auto; overscroll-behavior:contain }
+#isw-cart::backdrop { background:#071d35a3 }
+#isw-cart header, #isw-cart .total, #isw-cart .order div, #isw-cart .manual div {
+  display:flex; align-items:center; justify-content:space-between; gap:14px;
+}
+#isw-cart header { background:#0a3761; color:#fff; padding:14px 22px; position:sticky; top:0; z-index:1; font-size:19px }
+#isw-cart header button { font-size:24px; padding:1px 9px; color:white; background:transparent }
+#isw-cart .inside { padding:18px 22px }
+#isw-cart .vouchers { display:flex; gap:8px; align-items:center; font:inherit; color:inherit; margin:0 0 14px; cursor:pointer }
+#isw-cart p { font:inherit; margin:8px 0; color:#465e73 }
+#isw-cart .total { background:#e7f6f1; color:#095a47; padding:16px; border-radius:8px; flex-wrap:wrap }
+#isw-cart .total strong { display:block; font-size:23px }
+#isw-cart small, #isw-cart td a { display:block; font-size:13px; line-height:1.45 }
+#isw-cart .total b { font-size:16px }
+#isw-cart .order { margin:16px 0; border:1px solid #d6e1ea; border-radius:7px; overflow:hidden }
+#isw-cart .order div { padding:6px 14px; overflow-wrap:anywhere }
+#isw-cart .order div:first-child { background:#edf5fb; font-size:16px; padding:10px 14px }
+#isw-cart .order div > :last-child { white-space:nowrap; font-variant-numeric:tabular-nums }
+#isw-cart .shipping { border-top:1px solid #d6e1ea; color:#425c72; font-size:13px }
+#isw-cart a { color:#065caf; text-decoration:underline }
+#isw-cart .note, #isw-cart .caution { font-size:13px; margin-top:14px }
+#isw-cart .caution, #isw-cart [role=alert], #isw-cart .manual small { color:#924500 }
+#isw-cart summary { cursor:pointer; font-weight:bold; padding:10px 0; color:#065caf; display:list-item }
+#isw-cart .rules { overflow:auto; max-height:40vh; margin-bottom:12px }
+#isw-cart table { width:100%; border-collapse:collapse; text-align:left; font:inherit }
+#isw-cart td, #isw-cart th { padding:6px; border-bottom:1px solid #d6e1ea; background:white }
+#isw-cart th { position:sticky; top:0; color:#103657; background:#edf5fb }
+#isw-cart input[type=text] { padding:7px; font:inherit; width:90px; color:#103657; background:#fff; border:1px solid #9db5ca; border-radius:4px; height:auto; margin:0 }
+#isw-cart .reset { color:#075da8; background:#edf5fb; margin-left:6px }
+#isw-cart .manual div { flex-wrap:wrap; margin-bottom:12px }
+#isw-cart .manual input:first-child { flex:1; min-width:140px }

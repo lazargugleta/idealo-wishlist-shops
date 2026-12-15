@@ -9,7 +9,7 @@ function euros(text) {
 }
 
 function readOffers(doc) {
-  const best = { item: null, total: null };
+  const best = { item: null, total: null, offers: [] };
   const rows = doc.querySelectorAll('li.productOffers-listItem');
   for (const row of rows) {
     const logo = row.querySelector('img.productOffers-listItemOfferShopV2LogoImage, [class*="ShopV2Logo"] img');
@@ -23,6 +23,13 @@ function readOffers(doc) {
     const total = amount && (!item || amount >= item) ? amount : null;
     const coupon = !!row.querySelector('[class*="--voucher"]');
     const offer = { shop, item, total, coupon };
+    if (shop && item && total) {
+      const text = row.textContent.replace(/[\u00ad\u200b]/g, '').replace(/\s+/g, ' ');
+      const threshold = text.match(/(?:gratis\s*versand|versandkostenfrei|versandfrei|kostenloser versand)\s*ab\s*(?:€\s*([\d.]+(?:,\d{2})?)|([\d.]+(?:,\d{2})?)\s*€)/i);
+      const value = threshold && (threshold[1] || threshold[2]);
+      const free = value ? euros('€' + value + (value.includes(',') ? '' : ',00')) : null;
+      best.offers.push({ shop, item, fee: total - item, coupon, free });
+    }
     for (const key of ['item', 'total']) {
       if (!offer[key]) continue;
       const prev = best[key];

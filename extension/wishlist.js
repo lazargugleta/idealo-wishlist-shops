@@ -25,13 +25,14 @@
     <select aria-label="Nach günstigstem Shop filtern"></select>
     <label><input type="checkbox"> Nach Shop gruppieren</label>
     <button type="button">Shops prüfen</button>
-    <span>Bestpreis der angezeigten Angebote pro Stück. Gemeinsamer Versand kann abweichen.</span>`;
+    <span>Wähle Produkte mit „Auswählen“ und berechne den gemeinsamen Versand im Warenkorb. Die Karten zeigen Einzelpreise.</span>`;
   const [basis, filter] = bar.querySelectorAll('select');
   const group = bar.querySelector('input');
   const status = bar.querySelector('small');
   const action = bar.querySelector('button');
   let list, entries = [], run, notice = '', route = '';
   const best = entry => cache.get(entry.id)?.[basis.value];
+  const basket = createBasket(cache, pretty, scan);
 
   function paint() {
     if (!list) return;
@@ -63,6 +64,7 @@
     list.classList.toggle('isw-grouped', grouped);
     for (const entry of entries) {
       const { card, id, path } = entry;
+      basket.attach(entry);
       const offer = best(entry);
       const name = offer?.shop ?? '';
       const hidden = filter.value !== '*' && filter.value !== name;
@@ -124,19 +126,24 @@
       ' mit Shop' + (direct ? ' · ' + direct + ' Einzelangebot' + (direct > 1 ? 'e' : '') : '') +
       (unavailable ? ' · ' + unavailable + ' ohne Angebot' : '') +
       (missing ? ' · ' + missing + ' ohne Produktlink' : '');
+    basket.update(!!run, notice);
     watch();
   }
 
-  action.onclick = async () => {
+  action.onclick = () => scan(entries);
+  async function scan(selection, basketOnly = false) {
     if (run) { run.abort(); return; }
-    const items = [...new Map(entries.filter(e => e.id).map(e => [e.id, e])).values()];
-    const missing = items.filter(e => !cache.has(e.id) || failed.has(e.id));
+    const items = [...new Map(selection.filter(e => e.id).map(e => [e.id, e])).values()];
+    const missing = items.filter(e => !cache.has(e.id) || failed.has(e.id) ||
+      (basketOnly && (!cache.get(e.id).offers || Date.now() - cache.get(e.id).time >= hour)));
+    if (basketOnly && !missing.length) return;
     const job = run = new AbortController();
     notice = '';
     paint();
     try {
       let errors = 0;
-      for (const entry of missing.length ? missing : items) {
+      const queue = missing.length ? missing : items;
+      for (const entry of queue) {
         if (job.signal.aborted) break;
         let result;
         try {
@@ -162,12 +169,12 @@
           }
         }
         paint();
-        await new Promise(resolve => setTimeout(resolve, 1400));
+        if (entry !== queue.at(-1)) await new Promise(resolve => setTimeout(resolve, 1400));
       }
     } finally {
       if (run === job) { run = null; paint(); }
     }
-  };
+  }
 
   basis.onchange = () => { filter.value = '*'; paint(); };
   group.onchange = paint;
@@ -176,6 +183,7 @@
   function update() {
     const cards = [...document.querySelectorAll('.wishlist-item-tile, .wishlist-item-list')];
     const parent = cards[0]?.parentElement;
+    if (route && new URL(route).pathname !== location.pathname) basket.clear();
     if (route !== location.href || parent !== list) {
       run?.abort();
       run = null;
@@ -190,7 +198,8 @@
     paint();
   }
   let timer;
-  const observer = new MutationObserver(() => {
+  const observer = new MutationObserver(changes => {
+    if (changes.every(c => c.target.closest?.('#isw-dock, #isw-cart'))) return;
     clearTimeout(timer);
     timer = setTimeout(update, 160);
   });

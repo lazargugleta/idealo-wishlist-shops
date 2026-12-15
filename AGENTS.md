@@ -8,3 +8,5 @@
 - The GitHub connector can return 404 on newly created private repositories. Confirm access with gh repo view and use the authenticated GitHub CLI for the PR.
 - Chrome's native Windows folder picker may report inaccessible control IDs. Verify the focused field visually and use keyboard navigation.
 - A wishlist may contain direct retailer offers and unavailable products. Neither should prevent a completed scan from refreshing.
+- If Chrome's accessibility capture times out during a live test, verify the window visually and avoid taking focus while the user is working.
+- Offline grid fixtures need Idealo's relative positioning on each tile. Otherwise all absolute selection controls overlap.

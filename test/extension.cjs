@@ -17,7 +17,7 @@ const offer = (shop,item,shipping,merchant='',voucher=false) =>
   '<img class="productOffers-listItemOfferShopV2LogoImage" alt="'+shop+' (AT) - Shop aus Wien">'+
   '<div class="productOffers-listItemOfferShopV2MarketPlaceMerchantName">'+merchant+'</div>'+
   (voucher?'<span class="productOffers-listItemOfferInfoTag--voucher">Gutschein</span>':'')+'</li>';
-const normal = offer('A.at','26,13','€ 33,12 inkl. Versand') +
+const normal = offer('A.at','26,13','€ 33,12 inkl. Versand').replace('</li>','<span>Gratisversand ab € 52,26</span></li>') +
   offer('B.at','26,29','€ 33,19 inkl. Versand') +
   offer('Marktplatz','30,16','€ 30,16 inkl. Versand','Shop C',true);
 const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
@@ -32,7 +32,8 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     const errors=[], requests=[];
     page.setDefaultTimeout(7500);
     page.on('pageerror',err=>errors.push(err.message));
-    const css=process.env.WISH_CSS ? fs.readFileSync(process.env.WISH_CSS,'utf8') : '';
+    const css=process.env.WISH_CSS ? fs.readFileSync(process.env.WISH_CSS,'utf8') :
+      '.wishlist-item-tile{position:relative;min-height:110px}.wishlist-item-tile--container{display:grid;grid-template-columns:repeat(4,1fr)}';
     await ctx.route('**/*',async route=>{
       const u = new URL(route.request().url());
       if (u.origin!==base) return route.abort();
@@ -80,6 +81,33 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     assert.equal(await headings.count(),2);
     await page.locator('#isw select').first().selectOption('total');
     await page.locator('#isw input').uncheck();
+    const picks = page.locator('.isw-select input');
+    const cart = page.locator('#isw-cart');
+    const open = page.getByRole('button',{name:'Warenkorb berechnen'});
+    await picks.nth(0).check();
+    await picks.nth(3).check();
+    await open.click();
+    assert.match(await cart.locator('.total').innerText(),/52,26.*inkl\. Versand/);
+    assert.match(await cart.locator('.total').innerText(),/8,06.*gespart/);
+    assert.match(await cart.locator('.order').innerText(),/A.at/);
+    assert.equal(await cart.locator('.order a').count(),2);
+    await cart.locator('summary').click();
+    await cart.getByLabel('A.at ab',{exact:true}).fill('52,27');
+    await cart.locator('.apply').click();
+    assert.match(await cart.locator('.total').innerText(),/59,25.*inkl\. Versand/);
+    await cart.locator('summary').click();
+    await cart.locator('.reset').click();
+    await cart.locator('.vouchers input').uncheck();
+    assert.match(await cart.locator('.total').innerText(),/52,26.*inkl\. Versand/);
+    await page.keyboard.press('Escape');
+    await picks.nth(2).check();
+    await open.click();
+    assert.match(await cart.locator('.bill').innerText(),/Kein vollständiger Preis/);
+    await cart.locator('.bill button').click();
+    assert.match(await cart.locator('.total').innerText(),/52,26/);
+    await page.keyboard.press('Escape');
+    await page.locator('#isw-dock .quiet').click();
+    assert.equal(await page.locator('.isw-select input:checked').count(),0);
     await page.reload();
     await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
     assert.equal(requests.length,4);
@@ -105,6 +133,14 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     assert.equal(await button.textContent(),'Aktualisieren');
     assert.equal(await badges.filter({hasText:'Einzelangebot'}).count(),2);
     assert.equal(await badges.filter({hasText:'Kein Angebot verfügbar'}).count(),1);
+    await picks.nth(1).check();
+    await open.click();
+    await cart.locator('.manual input').nth(0).fill('Shop A');
+    await cart.locator('.manual input').nth(1).fill('34,00');
+    await cart.locator('.manual input').nth(2).fill('3,45');
+    await cart.locator('.manual button').click();
+    assert.match(await cart.locator('.total').innerText(),/37,45/);
+    await page.keyboard.press('Escape');
     assert.deepEqual(requests,[0,1,2,3,4]);
     assert.deepEqual(errors,[]);
     console.log('Passed: Chrome MV3 load, shipping, coupons, merchants, unknown prices, filter, grouping, item prices, cache, 69 cards, HTTP 429, row view.');
