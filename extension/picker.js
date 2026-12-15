@@ -72,11 +72,12 @@ function createBasket(cache, pretty, scan) {
   }
   empty.onclick = clear;
 
-  function attach({ card, id, path, direct }) {
+  function attach({ card, id, path, direct, shopUrl }) {
     const img = card.querySelector('img.wishlist-image, img');
     const name = img?.alt || card.querySelector('.wishlist-item-tile-front-details-title, h2, h3, strong')?.textContent.trim()
       || 'Produkt ' + id;
     const key = id || (direct && 'direct:' + name);
+    if (shopUrl && selected.has(key)) selected.get(key).shopUrl = shopUrl;
     let label = card.querySelector('.isw-select');
     if (!key) { label?.remove(); return; }
     if (!label) {
@@ -92,7 +93,7 @@ function createBasket(cache, pretty, scan) {
     box.checked = selected.has(key);
     box.disabled = loading;
     box.onchange = () => {
-      if (box.checked) selected.set(key, {key, id, path, name});
+      if (box.checked) selected.set(key, {key, id, path, name, shopUrl});
       else selected.delete(key);
       update();
     };
@@ -198,7 +199,7 @@ function createBasket(cache, pretty, scan) {
       add(head, 'strong', shop);
       add(head, 'strong', money(group.subtotal + group.shipping));
       for (const o of group.items) {
-        const line = add(block, 'div');
+        const line = add(block, 'div', null, 'purchase');
         const link = add(line, o.product.path ? 'a' : 'span', o.product.name + (o.coupon ? ' · Gutschein' : ''));
         if (o.product.path) {
           link.href = o.product.path + '#offerlist-head';
@@ -206,6 +207,16 @@ function createBasket(cache, pretty, scan) {
           link.rel = 'noopener';
         }
         add(line, 'span', money(o.item));
+        const url = o.shopUrl || o.product.shopUrl;
+        if (url) {
+          const visit = add(line, 'a', 'Zum Shop ↗', 'isw-shop');
+          visit.href = url;
+          visit.target = '_blank';
+          visit.rel = 'noopener';
+          visit.setAttribute('aria-label', 'Zum Shop · ' + shop + ' · ' + o.product.name);
+        } else {
+          add(line, 'small', 'Kein Shoplink');
+        }
       }
       const foot = add(block, 'div', null, 'shipping');
       const label = rule.from ? (rule.reduced ? money(rule.reduced) + ' Versand' : 'Gratisversand') + ' ab ' + money(rule.from) : 'Versand';
@@ -231,6 +242,13 @@ function createBasket(cache, pretty, scan) {
       seller.value = prev?.shop || '';
       const item = field(row, 'Artikelpreis', prev?.item, 'Preis €');
       const fee = field(row, 'Versandkosten', prev?.fee, 'Versand €');
+      const url = !e.shopUrl && add(row, 'input');
+      if (url) {
+        url.type = 'url';
+        url.placeholder = 'Produktlink (optional)';
+        url.setAttribute('aria-label', url.placeholder);
+        url.value = prev?.shopUrl || '';
+      }
       const apply = add(row, 'button', 'Übernehmen');
       const error = add(manual, 'small');
       row.oninput = () => {
@@ -244,7 +262,12 @@ function createBasket(cache, pretty, scan) {
           return;
         }
         error.textContent = '';
-        manualOffers.set(e.key, {shop, item:cents(item), fee:cents(fee)});
+        const shopUrl = url && url.value.trim() ? URL.parse(url.value.trim()) : null;
+        if (url && url.value.trim() && (shopUrl?.protocol !== 'https:' || shopUrl.username || shopUrl.password)) {
+          error.textContent = 'Bitte einen gültigen HTTPS-Produktlink eintragen.';
+          return;
+        }
+        manualOffers.set(e.key, {shop, item:cents(item), fee:cents(fee), shopUrl: shopUrl?.href});
         render();
       };
     }

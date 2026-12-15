@@ -11,8 +11,9 @@ function card(i, type='tile') {
     '<a class="wishlist-item-'+type+'-front" href="'+href(i)+'">'+
     '<div class="wishlist-item-'+type+'-front-details"><strong>Produkt '+i+'</strong><br>€ 26,13</div></a></div></div>';
 }
+const shopPath = (shop,id) => '/relocator/relocate?offerKey='+shop+'&sid=111&productid='+id+'&type=offer';
 const offer = (shop,item,shipping,merchant='',voucher=false) =>
-  '<li class="productOffers-listItem"><a class="productOffers-listItemOfferPrice">€&nbsp;'+item+' <span>€ 260,00/Liter</span></a>'+
+  '<li class="productOffers-listItem"><a class="productOffers-listItemOfferPrice" href="'+shopPath(shop,'PRODUCT_ID')+'">€&nbsp;'+item+' <span>€ 260,00/Liter</span></a>'+
   '<div class="productOffers-listItemOfferShippingDetails"><a>'+shipping+'</a></div>'+
   '<img class="productOffers-listItemOfferShopV2LogoImage" alt="'+shop+' (AT) - Shop aus Wien">'+
   '<div class="productOffers-listItemOfferShopV2MarketPlaceMerchantName">'+merchant+'</div>'+
@@ -20,8 +21,8 @@ const offer = (shop,item,shipping,merchant='',voucher=false) =>
 const normal = offer('A.at','26,13','€ 33,12 inkl. Versand').replace('</li>','<span>Gratisversand ab € 52,26</span></li>') +
   offer('B.at','26,29','€ 33,19 inkl. Versand') +
   offer('Marktplatz','30,16','€ 30,16 inkl. Versand','Shop C',true);
-const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
-  offer('B.at','20,00','zzgl. € 3,99 Versand'),normal];
+const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').replace('PRODUCT_ID','123'),
+  offer('B.at','20,00','zzgl. € 3,99 Versand').replace('/relocator/', 'https://other.invalid/relocator/'),normal];
 (async()=>{
   const ctx=await chromium.launchPersistentContext('',{
     channel:'chromium',headless:true,
@@ -29,7 +30,7 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
   });
   try {
     const page=ctx.pages()[0];
-    const errors=[], requests=[];
+    const errors=[], requests=[], departures=[];
     page.setDefaultTimeout(7500);
     page.on('pageerror',err=>errors.push(err.message));
     const css=process.env.WISH_CSS ? fs.readFileSync(process.env.WISH_CSS,'utf8') :
@@ -37,6 +38,10 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     await ctx.route('**/*',async route=>{
       const u = new URL(route.request().url());
       if (u.origin!==base) return route.abort();
+      if (u.pathname==='/relocator/relocate') {
+        departures.push(u.href);
+        return route.fulfill({contentType:'text/html',body:'<title>Shop offer</title>'});
+      }
       if (u.pathname.startsWith('/wishlist/')) {
         const size=u.search ? 69 : 4;
         return route.fulfill({ contentType:'text/html; charset=utf-8',body:
@@ -50,7 +55,7 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
       const i=+id-210000000;
       requests.push(i);
       if (i===4) return route.fulfill({status:429,body:'Paused'});
-      return route.fulfill({contentType:'text/html; charset=utf-8',body:'<ul>'+scenarios[i]+'</ul>'});
+      return route.fulfill({contentType:'text/html; charset=utf-8',body:'<ul>'+scenarios[i].replaceAll('PRODUCT_ID',id)+'</ul>'});
     });
     const url=base+'/wishlist/at';
     await page.goto(url);
@@ -63,6 +68,8 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     assert.match(labels[1],/1\.005,99/);
     assert.equal(await badges.nth(1).locator('a').getAttribute('href'),'/preisvergleich/OffersOfProduct/210000001.html#offerlist-head');
     assert.match(labels[2],/Kein Gesamtpreis/);
+    assert.equal(await badges.first().locator('.isw-shop').getAttribute('href'),base+shopPath('Marktplatz',210000000));
+    assert.equal(await badges.nth(1).locator('.isw-shop').count(),0);
     await page.locator('#isw input').check();
     const headings=page.locator('.isw-heading');
     assert.equal(await headings.count(),3);
@@ -77,6 +84,7 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     assert.equal(await page.locator('.isw-badge:visible').count(),1);
     await filter.selectOption('*');
     await page.locator('#isw select').first().selectOption('item');
+    assert.equal(await badges.nth(2).locator('.isw-shop').count(),0);
     assert.match(await badges.first().innerText(),/A.at.*\s+€\s*26,13/);
     assert.equal(await headings.count(),2);
     await page.locator('#isw select').first().selectOption('total');
@@ -90,7 +98,18 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     assert.match(await cart.locator('.total').innerText(),/52,26.*inkl\. Versand/);
     assert.match(await cart.locator('.total').innerText(),/8,06.*gespart/);
     assert.match(await cart.locator('.order').innerText(),/A.at/);
-    assert.equal(await cart.locator('.order a').count(),2);
+    assert.equal(await cart.locator('.order a:not(.isw-shop)').count(),2);
+    const links=cart.locator('.order a.isw-shop');
+    const targets=[0,3].map(i=>base+shopPath('A.at',210000000+i));
+    assert.deepEqual(await links.evaluateAll(nodes=>nodes.map(a=>a.href)), targets);
+    assert.deepEqual(departures,[]);
+    const [shopTab]=await Promise.all([ctx.waitForEvent('page'),links.first().click()]);
+    await shopTab.waitForLoadState();
+    assert.equal(await shopTab.title(),'Shop offer');
+    assert.equal(await shopTab.evaluate(()=>window.opener),null);
+    assert.deepEqual(departures,[targets[0]]);
+    await shopTab.close();
+    assert.ok(await cart.isVisible());
     await cart.locator('summary').click();
     await cart.getByLabel('A.at ab',{exact:true}).fill('52,27');
     await cart.locator('.apply').click();
@@ -138,7 +157,12 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand'),
     await cart.locator('.manual input').nth(0).fill('Shop A');
     await cart.locator('.manual input').nth(1).fill('34,00');
     await cart.locator('.manual input').nth(2).fill('3,45');
+    await cart.locator('.manual input[type=url]').fill('javascript:alert(1)');
     await cart.locator('.manual button').click();
+    assert.equal(await links.count(),0);
+    await cart.locator('.manual input[type=url]').fill('https://example.org/perfume');
+    await cart.locator('.manual button').click();
+    assert.equal(await links.first().getAttribute('href'),'https://example.org/perfume');
     assert.match(await cart.locator('.total').innerText(),/37,45/);
     await page.keyboard.press('Escape');
     assert.deepEqual(requests,[0,1,2,3,4]);

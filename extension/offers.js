@@ -8,7 +8,20 @@ function euros(text) {
   return Number.isSafeInteger(cents) && cents > 0 ? cents : null;
 }
 
-function readOffers(doc) {
+// Preserve the exact Idealo offer key, including for marketplace merchants.
+function shopLink(anchor, productId) {
+  const raw = anchor?.getAttribute('href');
+  if (!raw || !URL.canParse(raw, location.origin)) return null;
+  const url = new URL(raw, location.origin);
+  const params = url.searchParams;
+  if (url.origin !== location.origin || url.username || url.password ||
+      url.pathname !== '/relocator/relocate' || !params.get('offerKey') || !params.get('sid')) return null;
+  if (productId ? params.get('type') !== 'offer' || params.get('productid') !== productId
+                : params.get('type') !== 'oc_offer') return null;
+  return url.href;
+}
+
+function readOffers(doc, productId) {
   const best = { item: null, total: null, offers: [] };
   const rows = doc.querySelectorAll('li.productOffers-listItem');
   for (const row of rows) {
@@ -16,19 +29,22 @@ function readOffers(doc) {
     const platform = logo?.alt.split(/\s+[-–]\s+Shop\b/i)[0].replace(/\s*\(AT\)$/i, '').trim();
     const merchant = row.querySelector('.productOffers-listItemOfferShopV2MarketPlaceMerchantName')?.textContent.trim();
     const shop = merchant && platform ? merchant + ' · ' + platform : merchant || platform;
-    const item = euros(row.querySelector('.productOffers-listItemOfferPrice')?.textContent);
+    const price = row.querySelector('.productOffers-listItemOfferPrice');
+    const item = euros(price?.textContent);
     const shipping = row.querySelector('.productOffers-listItemOfferShippingDetails');
     const label = shipping?.textContent.trim() || shipping?.title;
     const amount = /inkl\.?\s*Versand/i.test(label) ? euros(label) : null;
     const total = amount && (!item || amount >= item) ? amount : null;
     const coupon = !!row.querySelector('[class*="--voucher"]');
-    const offer = { shop, item, total, coupon };
+    const shopUrl = shopLink(price, productId) ||
+      shopLink(row.querySelector('a[href*="/relocator/relocate"]'), productId);
+    const offer = { shop, item, total, coupon, shopUrl };
     if (shop && item && total) {
       const text = row.textContent.replace(/[\u00ad\u200b]/g, '').replace(/\s+/g, ' ');
       const threshold = text.match(/(?:gratis\s*versand|versandkostenfrei|versandfrei|kostenloser versand)\s*ab\s*(?:€\s*([\d.]+(?:,\d{2})?)|([\d.]+(?:,\d{2})?)\s*€)/i);
       const value = threshold && (threshold[1] || threshold[2]);
       const free = value ? euros('€' + value + (value.includes(',') ? '' : ',00')) : null;
-      best.offers.push({ shop, item, fee: total - item, coupon, free });
+      best.offers.push({ shop, item, fee: total - item, coupon, free, shopUrl });
     }
     for (const key of ['item', 'total']) {
       if (!offer[key]) continue;
@@ -53,7 +69,7 @@ function product(card) {
     if (link.closest('.isw-badge')) continue;
     const url = new URL(link.href, location.href);
     if (url.origin === location.origin && url.pathname === '/relocator/relocate' &&
-        url.searchParams.get('type') === 'oc_offer') return { direct: true };
+        url.searchParams.get('type') === 'oc_offer') return { direct: true, shopUrl: shopLink(link) };
     const id = url.pathname.match(/^\/preisvergleich\/OffersOfProduct\/(\d+)(?:_[^/]*)?\.html$/i)?.[1];
     if (id && url.origin === location.origin) return { id, path: url.pathname };
   }
@@ -81,7 +97,7 @@ async function compare(product, signal) {
   // A detached template keeps all remote scripts, images and frames inert.
   const template = document.createElement('template');
   template.innerHTML = html;
-  const best = readOffers(template.content);
+  const best = readOffers(template.content, id);
   if (best.item || best.total) return best;
   if (/captcha|access denied|something has gone wrong|zugriff verweigert/i.test(template.content.textContent.slice(0,2000))) {
     throw new Error('Zugriff pausiert. Bitte idealo öffnen und später fortsetzen.');

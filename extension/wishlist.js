@@ -86,7 +86,9 @@
         badge = document.createElement('div');
         badge.className = 'isw-badge';
         const target = card.querySelector('.wishlist-item-tile-front, .wishlist-item-list--data, .wishlist-item-list-front--top') || card;
-        target.append(badge);
+        const anchor = target.closest('a');
+        if (anchor && card.contains(anchor) && anchor !== card) anchor.after(badge);
+        else target.append(badge);
       }
       badge.replaceChildren();
       badge.removeAttribute('title');
@@ -107,6 +109,17 @@
       badge.title = name + ' · ' + amount.textContent + ' · ' +
         new Date(cache.get(id).time).toLocaleTimeString('de-AT');
       badge.append(seller, amount);
+      if (offer.shopUrl && !badge.closest('a')) {
+        const shop = document.createElement('a');
+        shop.href = offer.shopUrl;
+        shop.target = '_blank';
+        shop.rel = 'noopener';
+        shop.className = 'isw-shop';
+        shop.textContent = 'Zum Shop ↗';
+        shop.setAttribute('aria-label', 'Zum Shop · ' + name + ' · ' + (card.querySelector('img')?.alt || id));
+        shop.onclick = e => e.stopPropagation();
+        badge.append(shop);
+      }
       if (path && !badge.closest('a')) {
         const link = document.createElement('a');
         link.href = path + '#offerlist-head';
@@ -135,7 +148,8 @@
     if (run) { run.abort(); return; }
     const items = [...new Map(selection.filter(e => e.id).map(e => [e.id, e])).values()];
     const missing = items.filter(e => !cache.has(e.id) || failed.has(e.id) ||
-      (basketOnly && (!cache.get(e.id).offers || Date.now() - cache.get(e.id).time >= hour)));
+      (basketOnly && (!cache.get(e.id).offers?.every(o => 'shopUrl' in o) ||
+        Date.now() - cache.get(e.id).time >= hour)));
     if (basketOnly && !missing.length) return;
     const job = run = new AbortController();
     notice = '';
