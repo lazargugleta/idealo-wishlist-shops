@@ -15,9 +15,16 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
     await page.goto(process.env.SITE_URL || pathToFileURL(path.resolve('dist/site/index.html')).href);
     await page.evaluate(() => document.fonts.ready);
     const sites = ['idealo.at', 'Geizhals.at', 'idealo.de', 'Geizhals.de', 'Amazon.de'];
-    const domains = page.locator('.hero .sites span');
+    const domains = page.locator('.hero .sites a');
     assert.deepEqual(await domains.allTextContents(), sites);
-    for (const width of [320,390,768,1024,1440]) {
+    assert.deepEqual(await domains.evaluateAll(links => links.map(link => link.href)), [
+      'https://www.idealo.at/wishlist/at', 'https://geizhals.at/wishlists',
+      'https://www.idealo.de/wishlist/de', 'https://geizhals.de/wishlists',
+      'https://www.amazon.de/hz/wishlist/ls'
+    ]);
+    assert.equal(await domains.locator('img').count(), sites.length);
+    await domains.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    for (const width of [320,390,411,768,951,1024,1440]) {
       await page.setViewportSize({width,height:850});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);
       assert.ok(await domains.evaluateAll(nodes => nodes.every(node => {

@@ -5,6 +5,7 @@ const out = 'dist/site';
 const assets = [
   'index.html', 'style.css', 'app.js', 'inter.woff2', 'Inter-LICENSE.txt',
   'chrome.png', 'edge.png', 'firefox.png', 'bag.svg', 'camera.svg',
+  'idealo.ico', 'geizhals-icon.png', 'amazon.ico',
   'headphones.svg', 'logo.svg', 'perfume.svg'
 ];
 const files = [
