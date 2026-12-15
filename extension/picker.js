@@ -1,7 +1,8 @@
 'use strict';
 
-function createBasket(cache, pretty, scan) {
+function createBasket(cache, pretty, scan, selections) {
   const selected = new Map(), overrides = new Map();
+  let listKey, remembered;
   const money = n => pretty.format(n / 100);
   const decimal = n => n == null ? '' : (n / 100).toFixed(2).replace('.', ',');
   const cents = field => {
@@ -63,23 +64,58 @@ function createBasket(cache, pretty, scan) {
     open.disabled = active && !loading;
     empty.disabled = loading;
   }
-  function clear() {
+  function reset() {
     selected.clear();
     manualOffers.clear();
     modal.close();
     for (const box of document.querySelectorAll('.isw-select input')) box.checked = false;
     update();
   }
-  empty.onclick = clear;
+  function useList(path) {
+    const key = 'selection:' + path.replace(/\/+$/, '');
+    if (key === listKey) return;
+    if (listKey) reset();
+    listKey = key;
+    remembered = selections.get(key) || new Set();
+    selections.set(key, remembered);
+  }
+  async function save() {
+    try {
+      if (remembered.size) await chrome.storage.local.set({ [listKey]: [...remembered] });
+      else await chrome.storage.local.remove(listKey);
+    } catch {
+      dock.hidden = false;
+      count.textContent = 'Auswahl konnte nicht gespeichert werden.';
+    }
+  }
+  empty.onclick = () => {
+    reset();
+    remembered.clear();
+    save();
+  };
+
+  function choose(entry, checked) {
+    if (checked) {
+      remembered.add(entry.key);
+      selected.set(entry.key, entry);
+    } else {
+      remembered.delete(entry.key);
+      selected.delete(entry.key);
+    }
+    update();
+    save();
+  }
 
   function attach({ card, id, path, direct, shopUrl }) {
     const img = card.querySelector('img.wishlist-image, img');
     const name = img?.alt || card.querySelector('.wishlist-item-tile-front-details-title, h2, h3, strong')?.textContent.trim()
       || 'Produkt ' + id;
     const key = id || (direct && 'direct:' + name);
-    if (shopUrl && selected.has(key)) selected.get(key).shopUrl = shopUrl;
     let label = card.querySelector('.isw-select');
     if (!key) { label?.remove(); return; }
+    // Rebuild entries from current cards, never from old prices or shop links.
+    const entry = {key, id, path, name, shopUrl};
+    if (remembered.has(key)) selected.set(key, entry);
     if (!label) {
       label = document.createElement('label');
       label.className = 'isw-select';
@@ -92,11 +128,7 @@ function createBasket(cache, pretty, scan) {
     box.setAttribute('aria-label', 'Auswählen · ' + name);
     box.checked = selected.has(key);
     box.disabled = loading;
-    box.onchange = () => {
-      if (box.checked) selected.set(key, {key, id, path, name, shopUrl});
-      else selected.delete(key);
-      update();
-    };
+    box.onchange = () => choose(entry, box.checked);
   }
 
   function field(row, name, value, placeholder = '') {
@@ -173,10 +205,9 @@ function createBasket(cache, pretty, scan) {
           !coupons.checked && cache.get(p.id)?.offers?.length ? 'nur mit Gutschein' : 'kein Preis mit Versand'));
         const remove = add(line, 'button', 'Abwählen', 'reset');
         remove.onclick = () => {
-          selected.delete(p.key);
+          choose(p, false);
           const input = [...document.querySelectorAll('.isw-select input')].find(el => el.getAttribute('aria-label') === 'Auswählen · ' + p.name);
           if (input) input.checked = false;
-          update();
           if (!selected.size) modal.close();
           else { showManual(); render(); }
         };
@@ -315,5 +346,5 @@ function createBasket(cache, pretty, scan) {
       modal.scrollTop = 0;
     }
   };
-  return { attach, update, clear };
+  return { attach, update, useList };
 }
