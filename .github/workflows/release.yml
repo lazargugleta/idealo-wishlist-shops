@@ -35,6 +35,13 @@ jobs:
           version=$(node -p "require('./extension/manifest.json').version")
           [[ "$GITHUB_REF" == "refs/tags/v$version" && "$version" != 1.6.0 ]]
           git merge-base --is-ancestor HEAD origin/main
+      - name: Scan tracked files for secrets before running project code
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSL --retry 2 -o gitleaks.tar.gz https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo '551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  gitleaks.tar.gz' | sha256sum --check
+          tar xzf gitleaks.tar.gz gitleaks
+          ./gitleaks dir "$GITHUB_WORKSPACE" --redact=100 --no-banner
       - name: Test basket and Edge submission logic
         run: |
           node test/basket.cjs
@@ -49,6 +56,7 @@ jobs:
         run: |
           export PWCORE="$RUNNER_TEMP/test/node_modules/playwright-core"
           node scripts/build-site.cjs
+          "$RUNNER_TEMP/gitleaks" dir dist/site --redact=100 --no-banner
           node test/site.cjs
       - name: Build and lint store packages
         run: |
