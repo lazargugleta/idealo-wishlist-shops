@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Compare shops and shipping costs on idealo, Geizhals and Amazon.de. Try a sample basket and get the free open-source browser extension.">
+  <meta name="description" content="Compare shops and shipping on idealo.at, idealo.de, Geizhals.at, Geizhals.de and Amazon.de wishlists with one free browser extension.">
   <title>Wishlist Shops — Compare prices on idealo, Geizhals and Amazon.de</title>
   <link rel="icon" href="logo.svg">
   <link rel="stylesheet" href="style.css">
@@ -41,9 +41,15 @@
       <use href="#star" x="206" y="214"/><use href="#star" x="735" y="550"/><use href="#star" transform="translate(627 59) scale(.65)"/>
     </svg>
     <div class="pitch">
-      <div class="badge"><svg aria-hidden="true"><use href="#puzzle"/></svg>Free browser extension · 1.7 preview</div>
+      <div class="badge"><svg aria-hidden="true"><use href="#puzzle"/></svg>Free extension · 1.7 preview</div>
       <h1 id="headline">One wishlist.<br><span>Better prices.</span></h1>
-      <p>Compare sellers and combine shipping on your idealo, Geizhals and Amazon.de wishlists.</p>
+      <p>Compare sellers and combine shipping on five wishlist sites with one extension.</p>
+      <dl class="sites" aria-label="Supported wishlist sites">
+        <dt>Austria</dt>
+        <dd><span>idealo.at</span><span>Geizhals.at</span></dd>
+        <dt>Germany</dt>
+        <dd><span>idealo.de</span><span>Geizhals.de</span><span>Amazon.de</span></dd>
+      </dl>
       <div class="actions">
         <a class="pill primary" href="#extensions"><svg aria-hidden="true"><use href="#download"/></svg>Get extension</a>
         <a class="pill secondary" href="#guide"><svg aria-hidden="true"><use href="#play"/></svg>How it works</a>
@@ -75,7 +81,7 @@
   </section>
   <section id="guide" class="split">
     <div>
-      <h2>How it works</h2>
+      <h2>How it works on each site</h2>
       <button class="step" aria-pressed="true" data-image="wishlist">idealo.at &amp; idealo.de<span>Choose <b>Shops prüfen</b> to compare offers including delivery. Select items and click <b>Warenkorb berechnen</b> for the basket total.</span></button>
       <button class="step" aria-pressed="false" data-image="geizhals">Geizhals.at &amp; Geizhals.de<span>Run Geizhals’ own shop comparison. Select <b>Angebote im Shopvergleich ansehen</b> to regroup the results, apply saved shipping rules and open offers by shop.</span></button>
       <button class="step" aria-pressed="false" data-image="amazon">Amazon.de<span>Expand <b>Shopvergleich</b> on a wishlist. Use <b>Angebot ergänzen</b> for missing sellers, shipping or other offers. A product link may show a different seller.</span></button>
@@ -105,7 +111,7 @@
   <img id="browser-logo" alt="">
   <h2 id="install-title"></h2>
   <ol id="instructions"></ol>
-  <p>Preview 1.7.0 adds four wishlist sites. Grant access to the matching wishlist pages. Obtain permission before scanning Idealo under its <a href="https://www.idealo.at/legal/agb">AT</a> and <a href="https://www.idealo.de/legal/agb">DE</a> terms.</p>
+  <p>Preview 1.7.0 works on wishlists at idealo.at, idealo.de, Geizhals.at, Geizhals.de and Amazon.de. Grant access to the matching wishlist pages. Obtain permission before scanning Idealo under its <a href="https://www.idealo.at/legal/agb">AT</a> and <a href="https://www.idealo.de/legal/agb">DE</a> terms.</p>
   <a class="pill" id="zip"><svg aria-hidden="true"><use href="#download"/></svg>Download ZIP</a>
   <a class="version" href="https://github.com/lazargugleta/idealo-wishlist-shops/releases/latest">Release notes</a>
 </dialog>

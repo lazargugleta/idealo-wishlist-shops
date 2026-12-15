@@ -29,7 +29,11 @@ nav a:hover,footer a:hover,.version:hover{color:var(--blue)}
 h1{font-size:clamp(3.2rem,5.8vw,5.6rem);font-weight:720;letter-spacing:-.052em;word-spacing:.018em;line-height:1.025;margin:1.65rem 0 1.25rem}
 h1 span{background:linear-gradient(95deg,#eff8ff,#97caff);background-clip:text;color:transparent}
 .pitch p{font-size:clamp(1.05rem,1.35vw,1.25rem);max-width:26.4em;line-height:1.58;color:#e3edff;letter-spacing:-.013em;text-wrap:pretty}
-.actions{gap:14px;margin-top:2.1rem}
+.sites{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:.55rem 1.15rem;margin:1.35rem 0 0;font-weight:600}
+.sites dt{font-size:.75rem;letter-spacing:.07em;text-transform:uppercase;color:#b9daff}
+.sites dd{display:flex;flex-wrap:wrap;gap:.3em 0;margin:0}
+.sites span+span:before{content:"";display:inline-block;width:4px;height:4px;border-radius:50%;background:#91c8ff;vertical-align:middle;margin:0 .65em .16em}
+.actions{gap:14px;margin-top:1.8rem}
 .primary{color:#084fdc;background:white;box-shadow:0 6px 18px #01114124}
 .primary:hover{transform:translateY(-2px);background:#eff7ff}
 .secondary{border:1px solid #ffffff66;padding-inline:1.35rem}
@@ -120,6 +124,7 @@ dialog p{font-size:.925rem}
 @media(max-width:950px){
   .hero{grid-template-columns:1fr;text-align:center;padding:0 1.2rem;background:radial-gradient(ellipse at 70% 76%,#5caaff 0%,#115dfe 33%,transparent 68%),linear-gradient(130deg,#061d57,#004fc4)}
   .pitch{padding:3.3rem 0 0}
+  .sites{width:fit-content;margin-inline:auto;text-align:left}
   .badge,.pitch p{margin-inline:auto}
   .actions{justify-content:center;margin-top:1.55rem}
   h1{font-size:clamp(3.2rem,8vw,4.4rem);margin:1.25rem 0 1rem}
@@ -146,6 +151,9 @@ dialog p{font-size:.925rem}
   .github{font-size:.88rem;padding:.54rem .95rem;gap:.45rem}
   .hero{border-radius:24px;padding:0 1rem}
   .pitch{padding-top:2.55rem}
+  .sites{grid-template-columns:1fr;text-align:center;gap:.3rem;font-size:clamp(.85rem,3.8vw,1rem)}
+  .sites dd{justify-content:center}
+  .sites dt:not(:first-child){margin-top:.45rem}
   h1{font-size:clamp(2.35rem,11.3vw,3.8rem)}
   .pitch p{font-size:1rem;line-height:1.5;max-width:23rem}
   .actions{gap:.6rem;flex-wrap:wrap}
