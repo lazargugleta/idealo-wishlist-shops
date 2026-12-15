@@ -14,16 +14,20 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
     page.on('requestfailed', r => errors.push(r.url()));
     await page.goto(process.env.SITE_URL || pathToFileURL(path.resolve('dist/site/index.html')).href);
     await page.evaluate(() => document.fonts.ready);
-    const sites = ['idealo.at', 'Geizhals.at', 'idealo.de', 'Geizhals.de', 'Amazon.de'];
-    const domains = page.locator('.hero .sites a');
-    assert.deepEqual(await domains.allTextContents(), sites);
-    assert.deepEqual(await domains.evaluateAll(links => links.map(link => link.href)), [
-      'https://www.idealo.at/wishlist/at', 'https://geizhals.at/wishlists',
-      'https://www.idealo.de/wishlist/de', 'https://geizhals.de/wishlists',
-      'https://www.amazon.de/hz/wishlist/ls'
-    ]);
-    assert.equal(await domains.locator('img').count(), sites.length);
-    await domains.locator('img').evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    const table = page.getByRole('table', {name:'Supported wishlist sites by country'});
+    const domains = table.getByRole('link');
+    const logos = table.getByRole('img');
+    assert.deepEqual(await logos.evaluateAll(images => images.map(img => img.alt)), ['idealo','Geizhals','Amazon']);
+    await logos.evaluateAll(images => Promise.all(images.map(img => img.decode())));
+    for (const [country, code] of [['Austria','at'],['Germany','de']]) {
+      const links = table.getByRole('row', {name:new RegExp(country,'i')}).getByRole('link');
+      assert.deepEqual(await links.allTextContents(), ['idealo.'+code, 'Geizhals.'+code, 'Amazon.de']);
+      assert.deepEqual(await links.evaluateAll(items => items.map(link => link.href)), [
+        'https://www.idealo.'+code+'/wishlist/'+code, 'https://geizhals.'+code+'/wishlists',
+        'https://www.amazon.de/hz/wishlist/ls'
+      ]);
+    }
+    const sites = new Set(await domains.allTextContents());
     for (const width of [320,390,411,768,951,1024,1440]) {
       await page.setViewportSize({width,height:850});
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'Overflow at ' + width);

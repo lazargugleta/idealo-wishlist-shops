@@ -44,19 +44,30 @@
       <div class="badge"><svg aria-hidden="true"><use href="#puzzle"/></svg>Free extension · 1.7 preview</div>
       <h1 id="headline">One wishlist.<br><span>Better prices.</span></h1>
       <p>Compare sellers and combine shipping on five wishlist sites with one extension.</p>
-      <dl class="sites" aria-label="Supported wishlist sites">
-        <dt>Austria</dt>
-        <dd>
-          <a href="https://www.idealo.at/wishlist/at" target="_blank" rel="noopener noreferrer"><img src="idealo.ico" alt="">idealo.at</a>
-          <a href="https://geizhals.at/wishlists" target="_blank" rel="noopener noreferrer"><img src="geizhals-icon.png" alt="">Geizhals.at</a>
-        </dd>
-        <dt>Germany</dt>
-        <dd>
-          <a href="https://www.idealo.de/wishlist/de" target="_blank" rel="noopener noreferrer"><img src="idealo.ico" alt="">idealo.de</a>
-          <a href="https://geizhals.de/wishlists" target="_blank" rel="noopener noreferrer"><img src="geizhals-icon.png" alt="">Geizhals.de</a>
-          <a href="https://www.amazon.de/hz/wishlist/ls" target="_blank" rel="noopener noreferrer"><img src="amazon.ico" alt="">Amazon.de</a>
-        </dd>
-      </dl>
+      <table class="sites" aria-label="Supported wishlist sites by country">
+        <thead>
+          <tr>
+            <td></td>
+            <th scope="col"><img src="idealo.ico" alt="idealo"></th>
+            <th scope="col"><img src="geizhals-icon.png" alt="Geizhals"></th>
+            <th scope="col"><img src="amazon.ico" alt="Amazon"></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Austria</th>
+            <td><a href="https://www.idealo.at/wishlist/at" target="_blank" rel="noopener noreferrer">idealo.at</a></td>
+            <td><a href="https://geizhals.at/wishlists" target="_blank" rel="noopener noreferrer">Geizhals.at</a></td>
+            <td><a href="https://www.amazon.de/hz/wishlist/ls" target="_blank" rel="noopener noreferrer">Amazon.de</a></td>
+          </tr>
+          <tr>
+            <th scope="row">Germany</th>
+            <td><a href="https://www.idealo.de/wishlist/de" target="_blank" rel="noopener noreferrer">idealo.de</a></td>
+            <td><a href="https://geizhals.de/wishlists" target="_blank" rel="noopener noreferrer">Geizhals.de</a></td>
+            <td><a href="https://www.amazon.de/hz/wishlist/ls" target="_blank" rel="noopener noreferrer">Amazon.de</a></td>
+          </tr>
+        </tbody>
+      </table>
       <div class="actions">
         <a class="pill primary" href="#extensions"><svg aria-hidden="true"><use href="#download"/></svg>Get extension</a>
         <a class="pill secondary" href="#guide"><svg aria-hidden="true"><use href="#play"/></svg>How it works</a>
@@ -91,7 +102,7 @@
       <h2>How it works on each site</h2>
       <button class="step" aria-pressed="true" data-image="wishlist">idealo.at &amp; idealo.de<span>Choose <b>Shops prüfen</b> to compare offers including delivery. Select items and click <b>Warenkorb berechnen</b> for the basket total.</span></button>
       <button class="step" aria-pressed="false" data-image="geizhals">Geizhals.at &amp; Geizhals.de<span>Run Geizhals’ own shop comparison. Select <b>Angebote im Shopvergleich ansehen</b> to regroup the results, apply saved shipping rules and open offers by shop.</span></button>
-      <button class="step" aria-pressed="false" data-image="amazon">Amazon.de<span>Expand <b>Shopvergleich</b> on a wishlist. Use <b>Angebot ergänzen</b> for missing sellers, shipping or other offers. A product link may show a different seller.</span></button>
+      <button class="step" aria-pressed="false" data-image="amazon">Amazon.de in Austria and Germany<span>Expand <b>Shopvergleich</b> on a wishlist. Use <b>Angebot ergänzen</b> to add offers or delivery costs for your address. Check the seller on the product page.</span></button>
     </div>
     <a class="screen" href="wishlist.png" target="_blank" rel="noopener" aria-label="Open full-size extension screenshot"><img src="wishlist.png" loading="lazy" alt="Wishlist with seller prices and selection boxes"></a>
   </section>
