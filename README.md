@@ -2,6 +2,8 @@
 
 A Chrome extension for the Austrian [Idealo Merkzettel](https://www.idealo.at/wishlist/at). It adds the cheapest seller found to each card. The default comparison uses the total for one unit with shipping.
 
+It works across categories that use Idealo's standard product and offer pages. For heavy or oversized products, check per-item, freight and multi-parcel charges with the shop.
+
 ## Install
 
 1. Keep the unpacked `extension` folder in a permanent location. If you have the release ZIP, extract it first.
@@ -22,7 +24,7 @@ A Chrome extension for the Austrian [Idealo Merkzettel](https://www.idealo.at/wi
 2. Read the recommended products, item prices, postage and subtotal for each seller. The comparison uses one unit per selected product. Savings compare this plan with buying each product separately at its cheapest delivered price under the same rules. Click **Zum Shop** beside each perfume for the recommended offer. The perfume name opens the price comparison. The basket can recommend a different seller from the card.
 3. Clear **Gutscheinpreise berücksichtigen** to exclude offers that require coupons. Verify voucher eligibility at checkout. Discounts may not combine.
 4. Open **Versandkosten und Grenzen bearbeiten** to change the flat fee, threshold and reduced fee. Set **Dann** to 0 for free shipping. Leave **Ab** blank for no threshold. Click **Neu berechnen**. **Zurücksetzen** restores the detected rules.
-5. Press Escape to return to the list. **Auswahl löschen** clears only the local basket. Reloading the page clears your selection and manual adjustments.
+5. Press Escape to return to the list. Chrome remembers your checks separately for each wishlist in this profile, including after a browser restart. **Auswahl löschen** clears the saved selection for that list. Manual shipping adjustments and single-offer details reset on reload.
 
 Click **Alle öffnen (N)** next to a shop name to open its recommended products in separate background tabs in the same Chrome window. The basket stays open. The count includes each available shop link once. Items marked **Kein Shoplink** are skipped. The status shows how many tabs Chrome created. It cannot verify whether each retailer still has the offer.
 
@@ -38,7 +40,7 @@ The comparison covers the offers present in each product page's initial HTML. Ex
 
 **Einzelangebot** means a card leads to one retailer without a comparison page. Check shipping at that shop. Items marked **Kein Angebot verfügbar** have no current offer. Both stay under **Ohne Ergebnis** and do not prevent refreshing the other prices.
 
-This extension runs only on `https://www.idealo.at/wishlist/*`. It reads product links or image IDs from the current list and requests product pages from the same site. It does not send data to a separate service, open merchant links automatically or edit the list. Chrome's local extension storage holds product IDs, offer prices, Idealo offer links, shop names, delivery information and timestamps. On page load, it discards entries older than one hour. Uninstalling clears that storage.
+This extension runs only on `https://www.idealo.at/wishlist/*`. It reads product links or image IDs from the current list and requests product pages from the same site. It does not send data to a separate service, open merchant links automatically or edit the list. Chrome's local extension storage holds product IDs, offer prices, Idealo offer links, shop names, delivery information and timestamps. On page load, it discards price results older than one hour. Selections use the wishlist path and product IDs (titles for direct offers), and have no expiry. They are local to the Chrome profile. Uninstalling clears that storage.
 
 ## Test
 

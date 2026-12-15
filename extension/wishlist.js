@@ -4,9 +4,11 @@
   const pretty = new Intl.NumberFormat('de-AT', { style: 'currency', currency: 'EUR' });
   const hour = 3600000;
   const cache = new Map();
+  const selections = new Map();
   const failed = new Set();
   const remove = [];
   for (const [key, value] of Object.entries(await chrome.storage.local.get(null))) {
+    if (key.startsWith('selection:') && Array.isArray(value)) selections.set(key, new Set(value));
     if (!key.startsWith('shop:')) continue;
     if (Date.now() - value.time < hour) cache.set(key.slice(5), value);
     else remove.push(key);
@@ -31,7 +33,7 @@
   const action = bar.querySelector('button');
   let list, entries = [], run, notice = '', route = '';
   const best = entry => cache.get(entry.id)?.[basis.value];
-  const basket = createBasket(cache, pretty, scan);
+  const basket = createBasket(cache, pretty, scan, selections);
 
   function paint() {
     if (!list) return;
@@ -205,7 +207,7 @@
   function update() {
     const cards = [...document.querySelectorAll('.wishlist-item-tile, .wishlist-item-list')];
     const parent = cards[0]?.parentElement;
-    if (route && new URL(route).pathname !== location.pathname) basket.clear();
+    basket.useList(location.pathname);
     if (route !== location.href || parent !== list) {
       run?.abort();
       run = null;

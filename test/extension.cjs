@@ -3,13 +3,15 @@ const { chromium } = require(process.env.PWCORE || 'playwright-core');
 const path = require('node:path');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const os = require('node:os');
 const ext = path.resolve(__dirname, '../extension');
 const base = 'https://www.idealo.at';
 const href = i => '/preisvergleich/OffersOfProduct/' + (210000000+i) + '_-product.html';
 function card(i, type='tile') {
+  const name = i===0 ? 'Kopfhörer' : i===3 ? 'Tastatur' : 'Produkt '+i;
   return '<div class="wishlist-item wishlist-item-'+type+'"><div class="wishlist-item-'+type+'-front--wrapper">'+
     '<a class="wishlist-item-'+type+'-front" href="'+href(i)+'">'+
-    '<div class="wishlist-item-'+type+'-front-details"><strong>Produkt '+i+'</strong><br>€ 26,13</div></a></div></div>';
+    '<div class="wishlist-item-'+type+'-front-details"><strong>'+name+'</strong><br>€ 26,13</div></a></div></div>';
 }
 const shopPath = (shop,id) => '/relocator/relocate?offerKey='+shop+'&sid=111&productid='+id+'&type=offer';
 const offer = (shop,item,shipping,merchant='',voucher=false) =>
@@ -24,11 +26,13 @@ const normal = offer('A.at','26,13','€ 33,12 inkl. Versand').replace('</li>','
 const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').replace('PRODUCT_ID','123'),
   offer('B.at','20,00','zzgl. € 3,99 Versand').replace('/relocator/', 'https://other.invalid/relocator/'),normal];
 (async()=>{
-  const ctx=await chromium.launchPersistentContext('',{
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'isw-test-'));
+  const launch=()=>chromium.launchPersistentContext(profile,{
     channel:'chromium',headless:true,
     // Browser-initiated navigations from tabs.create can bypass Playwright routing.
     args:['--host-resolver-rules=MAP * ~NOTFOUND','--disable-extensions-except='+ext,'--load-extension='+ext]
   });
+  let ctx=await launch();
   try {
     const page=ctx.pages()[0];
     const errors=[], requests=[], departures=[];
@@ -36,7 +40,7 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     page.on('pageerror',err=>errors.push(err.message));
     const css=process.env.WISH_CSS ? fs.readFileSync(process.env.WISH_CSS,'utf8') :
       '.wishlist-item-tile{position:relative;min-height:110px}.wishlist-item-tile--container{display:grid;grid-template-columns:repeat(4,1fr)}';
-    await ctx.route('**/*',async route=>{
+    const handleRequest=async route=>{
       const u = new URL(route.request().url());
       if (u.origin!==base) return route.abort();
       if (u.pathname==='/relocator/relocate') {
@@ -57,7 +61,8 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
       requests.push(i);
       if (i===4) return route.fulfill({status:429,body:'Paused'});
       return route.fulfill({contentType:'text/html; charset=utf-8',body:'<ul>'+scenarios[i].replaceAll('PRODUCT_ID',id)+'</ul>'});
-    });
+    };
+    await ctx.route('**/*',handleRequest);
     const url=base+'/wishlist/at';
     await page.goto(url);
     const button=page.locator('#isw button'), badges=page.locator('.isw-badge');
@@ -108,7 +113,14 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     const open = page.getByRole('button',{name:'Warenkorb berechnen'});
     await picks.nth(0).check();
     await picks.nth(3).check();
+    await page.reload();
+    await open.waitFor();
+    assert.equal(await page.locator('.isw-select input:checked').count(),2);
+    assert.ok(await picks.nth(0).isChecked());
+    assert.ok(await picks.nth(3).isChecked());
     await open.click();
+    assert.match(await cart.locator('.order').innerText(),/Kopfhörer/);
+    assert.match(await cart.locator('.order').innerText(),/Tastatur/);
     assert.match(await cart.locator('.total').innerText(),/52,26.*inkl\. Versand/);
     assert.match(await cart.locator('.total').innerText(),/8,06.*gespart/);
     assert.match(await cart.locator('.order').innerText(),/A.at/);
@@ -153,10 +165,14 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await cart.locator('.bill button').click();
     assert.match(await cart.locator('.total').innerText(),/52,26/);
     await page.keyboard.press('Escape');
+    await page.reload();
+    await open.waitFor();
+    assert.ok(!await picks.nth(2).isChecked());
     await page.locator('#isw-dock .quiet').click();
     assert.equal(await page.locator('.isw-select input:checked').count(),0);
     await page.reload();
     await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
+    assert.equal(await page.locator('.isw-select input:checked').count(),0);
     assert.equal(requests.length,4);
     await page.goto(url+'?large');
     await page.locator('#isw small').filter({hasText:'3 von 69'}).waitFor();
@@ -211,8 +227,29 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     assert.equal(await destination(other[0]),base+'/relocator/relocate?type=oc_offer&offerKey=one&sid=123');
     await other[0].close();
     await page.keyboard.press('Escape');
+    await page.goto(url+'/list/electronics');
+    await picks.nth(3).check();
+    await picks.nth(0).check();
+    await picks.nth(3).uncheck();
+    await page.goto(url+'/list/second');
+    await picks.first().waitFor();
+    assert.equal(await page.locator('.isw-select input:checked').count(),0);
+    await picks.nth(3).check();
+    await ctx.close();
+    ctx=await launch();
+    await ctx.route('**/*',handleRequest);
+    const reopened=ctx.pages()[0];
+    reopened.setDefaultTimeout(7500);
+    for (const [list,product] of [['electronics','Kopfhörer'],['second','Tastatur']]) {
+      await reopened.goto(url+'/list/'+list+'/?sort=price');
+      await reopened.getByText('1 ausgewählt',{exact:true}).waitFor();
+      assert.ok(await reopened.getByLabel('Auswählen · '+product).isChecked());
+    }
     assert.deepEqual(requests,[0,1,2,3,4]);
     assert.deepEqual(errors,[]);
-    console.log('Passed: Chrome MV3, single and multi-tab shop links, shop isolation, missing links, shipping, coupons, filtering, 69 cards, HTTP 429, row view.');
-  } finally {await ctx.close()}
+    console.log('Passed: Chrome MV3, shop links and isolation, shipping, coupons, filtering, 69 cards, HTTP 429, row view, selections across refresh, lists and browser restart.');
+  } finally {
+    await ctx.close();
+    fs.rmSync(profile,{recursive:true,force:true,maxRetries:3});
+  }
 })().catch(err=>{console.error(err);process.exitCode=1});
