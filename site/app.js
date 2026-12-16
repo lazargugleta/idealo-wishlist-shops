@@ -53,6 +53,7 @@ for (const button of document.querySelectorAll('[data-browser]')) {
     ];
     dialog.querySelector('img').src = browser + '.png';
     dialog.querySelector('h2').textContent = 'Install on ' + name;
+    dialog.querySelector('#edge-store').hidden = browser !== 'edge';
     dialog.querySelector('ol').replaceChildren(...steps.map(text => {
       const item = document.createElement('li');
       item.textContent = text;
