@@ -118,15 +118,17 @@ fs.writeFileSync(manifest,JSON.stringify(config));
       await tab.goto(new URL('/cart.html',guide.url()).href);
       await tab.evaluate(plan=>transfer(plan),{shop,items:[{name:names[0],url,price:'€ 20'}]});
       if(!cart && shop==='amazon.de') return assert.equal(await tab.locator('button').isVisible(),false);
-      const [shopTab]=await Promise.all([ctx.waitForEvent('page'),tab.locator('button').click()]);
+      await tab.bringToFront();
+      await tab.locator('button').click();
+      await tab.getByText(/1 von 1 erledigt|Nicht bestätigt|Bitte Angebote/).waitFor({timeout:24000});
+      const status=await tab.locator('#status').innerText();
       if(cart) {
-        await shopTab.waitForURL(cart);
-        await tab.getByText('1 von 1 erledigt').waitFor();
+        assert.equal(status,'1 von 1 erledigt',url+' '+status);
+        await tab.waitForFunction(async url=>(await chrome.tabs.query({active:true,currentWindow:true}))[0]?.url===url,cart);
       } else {
-        await tab.getByText(/Nicht bestätigt/).waitFor({timeout:22000});
+        assert.match(status,/Nicht bestätigt/);
         assert.equal(await tab.locator('input:checked').count(),0);
       }
-      await shopTab.close();
       await tab.close();
     };
     await single('amazon.de',seller+'/offer/0');
