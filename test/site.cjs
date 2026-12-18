@@ -54,9 +54,11 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
         await page.locator('[data-browser=' + name + ']').click();
         const dialog = page.getByRole('dialog');
         assert.ok(await dialog.isVisible());
+        const {version} = require('../extension/manifest.json');
         const url = new URL(await dialog.locator('#zip').getAttribute('href'));
         assert.equal(url.host, 'github.com');
-        assert.ok(url.pathname.includes(name === 'firefox' ? '-Firefox-' : '-Chrome-'));
+        const build = name === 'firefox' ? 'Firefox' : 'Chrome';
+        assert.equal(url.pathname, '/lazargugleta/idealo-wishlist-shops/releases/download/v'+version+'/Idealo-Wishlist-Shops-'+build+'-'+version+'.zip');
         assert.match(await dialog.innerText(), new RegExp(name, 'i'));
         const instructions = await dialog.innerText();
         const store = dialog.locator('#edge-store a');
@@ -64,9 +66,9 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
         if (name === 'edge') {
           assert.equal(await store.getAttribute('href'), 'https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh');
           assert.match(instructions, /1\.6\.0.*idealo\.at only/);
-          assert.match(instructions, /Manual preview 1\.7\.1 for all five sites/);
+          assert.ok(instructions.includes('Manual install '+version+' for all five sites'));
           assert.match(instructions, /edge:\/\/extensions/);
-          assert.ok(url.pathname.endsWith('/v1.7.1/Idealo-Wishlist-Shops-Chrome-1.7.1.zip'));
+          assert.ok((await dialog.locator('.version').getAttribute('href')).endsWith('/v'+version));
         }
         for (const site of sites) assert.ok(instructions.includes(site));
         await page.keyboard.press('Escape');
@@ -84,7 +86,8 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
       await img.evaluate(el => el.decode());
     }
     for (const summary of await page.locator('summary').all()) await summary.click();
-    assert.equal(await page.locator('details[open]').count(), 5);
+    assert.equal(await page.locator('details[open]').count(), 6);
+    assert.match(await page.locator('details').filter({hasText:'Zum Warenkorb'}).innerText(), /In den Warenkorb/);
     assert.deepEqual(errors, []);
     console.log('Passed website layouts, eight baskets, browser guides, screenshots and FAQ.');
   } finally {

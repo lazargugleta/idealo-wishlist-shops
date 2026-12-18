@@ -59,7 +59,7 @@ for (const button of document.querySelectorAll('[data-browser]')) {
       item.textContent = text;
       return item;
     }));
-    const version = '1.7.1';
+    const version = '1.8.0';
     const build = firefox ? 'Firefox' : 'Chrome';
     dialog.querySelector('#zip').href = 'https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v' + version + '/Idealo-Wishlist-Shops-' + build + '-' + version + '.zip';
     dialog.querySelector('.version').href = 'https://github.com/lazargugleta/idealo-wishlist-shops/releases/tag/v' + version;

@@ -1,6 +1,6 @@
 # Wishlist Shops
 
-[Try the demo](https://wishlist-shops.vercel.app/) · [Download version 1.7.1 (preview)](https://github.com/lazargugleta/idealo-wishlist-shops/releases/tag/v1.7.1) · [Privacy](PRIVACY.md)
+[Try the demo](https://wishlist-shops.vercel.app/) · [Download version 1.8.0](https://github.com/lazargugleta/idealo-wishlist-shops/releases/tag/v1.8.0) · [Privacy](PRIVACY.md)
 
 Select items, compare sellers and see what you would pay including delivery. The demo and screenshots use fictional offers. The extension controls are in German.
 
@@ -30,21 +30,21 @@ On Amazon, a list price alone does not identify a seller or include delivery. Ch
 
 </details>
 
-**Preview limits.** Geizhals.at and Amazon.de were tested with public lists. Geizhals.de loaded a public list but its live comparison could not be verified. Idealo.de and the German Geizhals comparison were tested with offline samples. Layout changes, unsupported list views and unavailable offers can leave gaps.
+**Test coverage.** Geizhals.at and Amazon.de were tested with public lists. Geizhals.de loaded a public list but its live comparison could not be verified. Idealo.de and the German Geizhals comparison were tested with offline samples. Layout changes, unsupported list views and unavailable offers can leave gaps.
 
 ## Install
 
-**Microsoft Edge for idealo.at only** — [Get version 1.6.0 from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh). Select **Get** and confirm the installation.
+**Microsoft Edge** — [Get the extension from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh). Select **Get** and confirm the installation. If the store still shows 1.6.0, that version supports idealo.at only.
 
-### Manual preview 1.7.1 for all five sites
+### Manual install 1.8.0 for all five sites
 
-1. Download the [Chrome and Edge ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.7.1/Idealo-Wishlist-Shops-Chrome-1.7.1.zip). Extract it to a permanent folder.
+1. Download the [Chrome and Edge ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.8.0/Idealo-Wishlist-Shops-Chrome-1.8.0.zip). Extract it to a permanent folder.
 2. Open **chrome://extensions** or **edge://extensions**, enable **Developer mode** and click **Load unpacked**.
 3. Choose the folder containing `manifest.json` (`extension` in this repository). Reload your wishlist.
 
-On Firefox desktop 140 or later, download the [Firefox ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.7.1/Idealo-Wishlist-Shops-Firefox-1.7.1.zip). Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the ZIP. Firefox removes temporary installations when you restart it.
+On Firefox desktop 140 or later, download the [Firefox ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.8.0/Idealo-Wishlist-Shops-Firefox-1.8.0.zip). Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the ZIP. Firefox removes temporary installations when you restart it.
 
-The preview adds idealo.de, Geizhals.at, Geizhals.de and Amazon.de. Your browser may ask you to grant access to those wishlist pages.
+When upgrading from 1.6.0, allow access to the additional wishlist pages you want to use. The cart helper can also request access to a shop when you choose to add items.
 
 **Before scanning Idealo**, obtain permission for automated access. Section 10.2 of the [Austrian](https://www.idealo.at/legal/agb) and [German](https://www.idealo.de/legal/agb) terms prohibits it. This project is independent.
 

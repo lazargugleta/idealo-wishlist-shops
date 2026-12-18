@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Merkzettel · Shopvergleich",
   "description": "Vergleiche Angebote und Versand auf Merkzetteln von idealo und Geizhals (AT/DE) sowie auf Amazon.de-Wunschlisten.",
-  "version": "1.7.1",
+  "version": "1.8.0",
   "permissions": ["storage", "scripting"],
   "optional_host_permissions": ["https://*/*"],
   "background": { "service_worker": "tabs.js" },
