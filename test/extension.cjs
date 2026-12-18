@@ -66,7 +66,12 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     const url=base+'/wishlist/at';
     await page.goto(url);
     const button=page.locator('#isw button'), badges=page.locator('.isw-badge');
+    const basis=page.getByLabel('Preisvergleich nach');
+    assert.equal(await basis.inputValue(),'item');
     await button.click();
+    await page.locator('#isw small').filter({hasText:'4 von 4'}).waitFor();
+    assert.match(await badges.first().innerText(),/A.at.*\s+€\s+26,13 zzgl\. Versand/);
+    await basis.selectOption('total');
     await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
     assert.deepEqual(requests,[0,1,2,3]);
     const labels=await badges.allTextContents();
@@ -102,11 +107,11 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await filter.selectOption({label:'Ohne Ergebnis (1)'});
     assert.equal(await page.locator('.isw-badge:visible').count(),1);
     await filter.selectOption('*');
-    await page.locator('#isw select').first().selectOption('item');
+    await basis.selectOption('item');
     assert.equal(await badges.nth(2).locator('.isw-shop').count(),0);
     assert.match(await badges.first().innerText(),/A.at.*\s+€\s*26,13/);
     assert.equal(await headings.count(),2);
-    await page.locator('#isw select').first().selectOption('total');
+    await basis.selectOption('total');
     await page.locator('#isw input').uncheck();
     const picks = page.locator('.isw-select input');
     const cart = page.locator('#isw-cart');
@@ -174,7 +179,8 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await page.locator('#isw-dock .quiet').click();
     assert.equal(await page.locator('.isw-select input:checked').count(),0);
     await page.reload();
-    await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
+    await page.locator('#isw small').filter({hasText:'4 von 4'}).waitFor();
+    assert.equal(await basis.inputValue(),'item');
     assert.equal(await page.locator('.isw-select input:checked').count(),0);
     assert.equal(requests.length,4);
     // Idealo's new grid has no product link. Switching to rows replaces the whole list.
@@ -203,7 +209,7 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await perfume.uncheck();
     await page.locator('#isw input').uncheck();
     await page.goto(url+'?large');
-    await page.locator('#isw small').filter({hasText:'3 von 69'}).waitFor();
+    await page.locator('#isw small').filter({hasText:'4 von 69'}).waitFor();
     await button.click();
     await page.locator('#isw small').filter({hasText:'HTTP 429'}).waitFor();
     assert.deepEqual(requests,[0,1,2,3,4]);

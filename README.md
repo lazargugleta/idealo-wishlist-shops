@@ -1,6 +1,6 @@
 # Wishlist Shops
 
-[Try the demo](https://wishlist-shops.vercel.app/) · [Download version 1.7.0 (preview)](https://github.com/lazargugleta/idealo-wishlist-shops/releases/tag/v1.7.0) · [Privacy](PRIVACY.md)
+[Try the demo](https://wishlist-shops.vercel.app/) · [Download version 1.7.1 (preview)](https://github.com/lazargugleta/idealo-wishlist-shops/releases/tag/v1.7.1) · [Privacy](PRIVACY.md)
 
 Select items, compare sellers and see what you would pay including delivery. The demo and screenshots use fictional offers. The extension controls are in German.
 
@@ -36,13 +36,13 @@ On Amazon, a list price alone does not identify a seller or include delivery. Ch
 
 **Microsoft Edge for idealo.at only** — [Get version 1.6.0 from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh). Select **Get** and confirm the installation.
 
-### Manual preview 1.7.0 for all five sites
+### Manual preview 1.7.1 for all five sites
 
-1. Download the [Chrome and Edge ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.7.0/Idealo-Wishlist-Shops-Chrome-1.7.0.zip). Extract it to a permanent folder.
+1. Download the [Chrome and Edge ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.7.1/Idealo-Wishlist-Shops-Chrome-1.7.1.zip). Extract it to a permanent folder.
 2. Open **chrome://extensions** or **edge://extensions**, enable **Developer mode** and click **Load unpacked**.
 3. Choose the folder containing `manifest.json` (`extension` in this repository). Reload your wishlist.
 
-On Firefox desktop 140 or later, download the [Firefox ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.7.0/Idealo-Wishlist-Shops-Firefox-1.7.0.zip). Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the ZIP. Firefox removes temporary installations when you restart it.
+On Firefox desktop 140 or later, download the [Firefox ZIP](https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v1.7.1/Idealo-Wishlist-Shops-Firefox-1.7.1.zip). Open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on** and select the ZIP. Firefox removes temporary installations when you restart it.
 
 The preview adds idealo.de, Geizhals.at, Geizhals.de and Amazon.de. Your browser may ask you to grant access to those wishlist pages.
 
@@ -50,7 +50,9 @@ The preview adds idealo.de, Geizhals.at, Geizhals.de and Amazon.de. Your browser
 
 ## 1. Choose your items
 
-Tick **Auswählen** and click **Warenkorb berechnen**. On Idealo, this loads just the selected products if needed. Keep the tab open. **Inkl. Versand** includes shipping.
+The wishlist starts with **Ohne Versand** to compare item prices. Switch to **Inkl. Versand** to compare prices with delivery. The basket includes shipping in both modes.
+
+Tick **Auswählen** and click **Warenkorb berechnen**. On Idealo, this loads just the selected products if needed. Keep the tab open.
 
 ![Sample wishlist with Iris and Ambra selected and the Warenkorb berechnen button below the cards](docs/wishlist.png)
 
