@@ -33,7 +33,7 @@ async function publish(zip, credentials, request = fetch, delay = wait) {
   await submit(submissions + '/draft/package', 'application/zip', zip);
   console.log('Edge accepted the package. Submitting for review.');
   await submit(submissions, 'application/json', JSON.stringify({
-    notes: 'Open an idealo.at wishlist. Shops prüfen requests product pages automatically. See the listing for permissions and limitations.'
+    notes: 'Open an Idealo (AT/DE), Geizhals (AT/DE) or Amazon.de wishlist. Shops prüfen requests Idealo offer pages. Select products and choose Warenkorb berechnen. Zum Warenkorb opens a checklist. In den Warenkorb may request access to the selected shop to add products. No purchase is made. See https://github.com/lazargugleta/idealo-wishlist-shops#readme for test steps and privacy details.'
   }));
 }
 
