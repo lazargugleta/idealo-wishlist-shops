@@ -72,6 +72,8 @@ Click **Zum Shop** for one item or **Alle öffnen (2)** for both in separate tab
 
 The helper works across product categories. Automatic transfer depends on the shop’s layout. For parfum-zentrum.de with complete Idealo links, **In den Warenkorb** opens the cart directly and skips existing items. The extension never places an order.
 
+An offer listed as **notino.de** can open **notino.at**. The helper asks for access to both and keeps the basket on the first confirmed storefront. Check the country, delivery costs and product details there. Other cross-domain redirects require a manual check. If a shop asks for verification, check its cart before trying again. An item may already be there.
+
 ## 3. Save a shop’s shipping rules
 
 Open **Versandkosten und Grenzen bearbeiten**. For €4.90 shipping and free delivery from €50, enter **4,90** under **Versand**, **50,00** under **Ab** and **0,00** under **Dann**.

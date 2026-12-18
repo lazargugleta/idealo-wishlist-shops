@@ -18,7 +18,7 @@ Opening a product, seller or shipping link navigates to the destination, sometim
 
 In the development build, **Zum Warenkorb** opens a local checklist. The extension passes the shop name, product titles, prices and links through temporary browser session storage. It removes the transfer data when the checklist loads. If the tab never loads, the data expires with the browser session.
 
-**In den Warenkorb** can request optional HTTPS access for the selected shop and its www address. The browser may remember this permission until you revoke it in extension settings. The helper runs a script in the shop tab to check product details and use the shop’s own add button or cart API. The shop receives normal product and cart requests in your current session. You can decline and use the links manually.
+**In den Warenkorb** can request optional HTTPS access for the selected shop and its www address. For notino.de offers, it also requests notino.at and www.notino.at because the offer may redirect to Austria. The browser may remember this permission until you revoke it in extension settings. The helper runs a script in the shop tab to check product details, use the shop’s own add button or cart API and verify the cart after a redirect. The shop receives normal product and cart requests in your current session. You can decline and use the links manually.
 
 The development build also includes a script on `https://www.parfum-zentrum.de/*_z*`. It checks product IDs and purchase forms locally for the direct Idealo transfer. The extension does not save cart contents, remove items or place orders. Shop carts can persist after uninstalling the extension.
 
