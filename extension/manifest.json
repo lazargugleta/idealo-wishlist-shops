@@ -13,5 +13,9 @@
     ],
     "js": ["offers.js", "basket.js", "picker.js", "lists.js", "wishlist.js"],
     "css": ["wishlist.css"]
+  }, {
+    "matches": ["https://www.parfum-zentrum.de/*_z*"],
+    "js": ["parfum.js"],
+    "run_at": "document_end"
   }]
 }

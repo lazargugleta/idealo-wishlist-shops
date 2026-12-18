@@ -20,3 +20,4 @@
 - Offline grid fixtures need Idealo's relative positioning on each tile. Otherwise all absolute selection controls overlap.
 - Chrome may confirm tab creation before Playwright exposes the pages. Register page listeners before clicking the shop button and wait for the expected pages.
 - Browser-initiated tabs can bypass Playwright routes. Disable external name resolution in the fixture browser and assert the navigation timing URL since the error page hides it. Give direct-offer fixtures distinct product titles as used by the live list.
+- Parfum-Zentrum can redirect a cart addition to the referring product. Read the cart again to verify the result. Retrying the add can double the quantity.

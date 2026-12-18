@@ -12,7 +12,7 @@ function euros(text) {
 
 // Preserve the exact Idealo offer key, including for marketplace merchants.
 function shopLink(anchor, productId) {
-  const raw = anchor?.getAttribute('href');
+  const raw = typeof anchor === 'string' ? anchor : anchor?.getAttribute('href');
   if (!raw || !URL.canParse(raw, location.origin)) return null;
   const url = new URL(raw, location.origin);
   const params = url.searchParams;

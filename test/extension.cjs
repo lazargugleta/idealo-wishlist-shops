@@ -142,6 +142,7 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await shopTab.close();
     assert.ok(await cart.isVisible());
     const all=cart.getByRole('button',{name:'Alle öffnen (2) · A.at'});
+    assert.equal(await cart.locator('.fill-cart').count(),0);
     await all.evaluate(button=>button.click());
     assert.deepEqual(departures,[targets[0]],'Ignore clicks synthesized by page scripts');
     const bothReady=ctx.waitForEvent('page',{predicate:()=>ctx.pages().length===3,timeout:6000});
@@ -330,6 +331,7 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
       }
     }
     assert.deepEqual(requests,[0,1,2,3,4]);
+    await testShopCart(ctx,reopened);
     assert.deepEqual(errors,[]);
     console.log('Passed: Chrome MV3, links, shipping, coupons, filters, 69 cards, HTTP 429, row view, selections, saved shop rates across tabs, lists and restart, per-shop reset.');
   } finally {
@@ -337,3 +339,60 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     fs.rmSync(profile,{recursive:true,force:true,maxRetries:3});
   }
 })().catch(err=>{console.error(err);process.exitCode=1});
+
+async function testShopCart(ctx,page) {
+  const shop='https://www.parfum-zentrum.de';
+  const ids=['220001','220002','220003'];
+  const cart=new Set(['99',ids[0]]), additions=[];
+  let unavailable=false;
+  await ctx.route('**/*',route=>{
+    const url=new URL(route.request().url());
+    const html=body=>route.fulfill({contentType:'text/html; charset=utf-8',body});
+    if (url.origin===base) {
+      if (url.pathname.startsWith('/wishlist/')) return html('<ul>'+ids.map(id=>
+        '<li data-entry-id="'+id+'"><h2><a href="/preisvergleich/OffersOfProduct/'+id+'.html">Duft '+id+'</a></h2></li>').join('')+'</ul>');
+      if (url.pathname==='/relocator/relocate') {
+        const id=url.searchParams.get('productid');
+        return html('<script>location.replace("'+shop+'/duft_z'+id+'/")</script>');
+      }
+      const id=url.pathname.match(/OffersOfProduct\/(\d+)/)?.[1];
+      if (ids.includes(id)) return html(offer('parfum-zentrum.de','20,00','€ 26,99 inkl. Versand').replace('PRODUCT_ID',id));
+    }
+    if (url.origin!==shop) return route.abort();
+    if (url.pathname==='/warenkorb/') {
+      if (url.search) {
+        const product=url.searchParams.get('IDproduct');
+        additions.push(url.search);
+        cart.add(product);
+        return route.fulfill({status:302,headers:{location:'/duft_z'+product+'/'}});
+      }
+      return html('<form id="cart">'+[...cart].map(id=>
+        '<div data-cart="row" data-product-id="'+id+'"></div>').join('')+'</form>');
+    }
+    const id=url.pathname.match(/_z(\d+)/)?.[1];
+    if (!ids.includes(id)) return route.abort();
+    if (unavailable && id===ids[2]) return html('Ausverkauft');
+    return html('<form data-buy-form action="/warenkorb/" method="get"><input name="act" value="add">'+
+      '<input name="IDproduct" data-detail-productid value="'+id+'"><button type="submit">Hinzufügen</button></form>');
+  });
+  await page.goto(base+'/wishlist/list/perfume');
+  for (const id of ids) await page.getByLabel('Auswählen · Duft '+id).check();
+  await page.getByRole('button',{name:'Warenkorb berechnen'}).click();
+  const fill=page.getByRole('button',{name:'In den Warenkorb (3)'});
+  await fill.evaluate(b=>b.click());
+  assert.equal(ctx.pages().length,1);
+  for (let attempt=0;attempt<2;attempt++) {
+    const [tab]=await Promise.all([ctx.waitForEvent('page'),fill.click()]);
+    await tab.waitForURL(shop+'/warenkorb/',{timeout:8000});
+    await page.getByText('3 Artikel im Shop-Warenkorb.',{exact:false}).waitFor();
+    assert.equal(ctx.pages().length,2);
+    assert.equal(await tab.locator('[data-cart="row"]').count(),4);
+    assert.deepEqual(additions,ids.slice(1).map(id=>'?act=add&redir=1&IDproduct='+id+'&No=1'));
+    await tab.close();
+  }
+  unavailable=true;
+  cart.clear();
+  await fill.click();
+  await page.getByText('Warenkorb unvollständig.',{exact:false}).waitFor();
+  assert.equal(additions.length,2,'Check every product before adding any');
+}
