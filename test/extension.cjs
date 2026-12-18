@@ -142,7 +142,7 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await shopTab.close();
     assert.ok(await cart.isVisible());
     const all=cart.getByRole('button',{name:'Alle öffnen (2) · A.at'});
-    assert.equal(await cart.locator('.fill-cart').count(),0);
+    assert.equal(await cart.getByRole('button',{name:/^In den Warenkorb/}).count(),0);
     await all.evaluate(button=>button.click());
     assert.deepEqual(departures,[targets[0]],'Ignore clicks synthesized by page scripts');
     const bothReady=ctx.waitForEvent('page',{predicate:()=>ctx.pages().length===3,timeout:6000});

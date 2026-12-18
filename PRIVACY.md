@@ -16,7 +16,11 @@ On Geizhals and Amazon, the extension reads the current list and any Geizhals re
 
 Opening a product, seller or shipping link navigates to the destination, sometimes through an Idealo or Geizhals redirect. The destination receives ordinary web requests. Opening a group sends a request for each linked product. Check manually entered URLs before opening them.
 
-The development build has a script on product pages matching `https://www.parfum-zentrum.de/*_z*`. It checks the product ID and purchase form locally. Only **In den Warenkorb** starts a cart transfer. It follows the selected Idealo offers for that shop in one tab and uses the shop’s own session to read the cart and add missing products. The extension does not save cart contents, remove items or place orders. The shop keeps its cart even if you uninstall the extension.
+In the development build, **Zum Warenkorb** opens a local checklist. The extension passes the shop name, product titles, prices and links through temporary browser session storage. It removes the transfer data when the checklist loads. If the tab never loads, the data expires with the browser session.
+
+**In den Warenkorb** can request optional HTTPS access for the selected shop and its www address. The browser may remember this permission until you revoke it in extension settings. The helper runs a script in the shop tab to check product details and use the shop’s own add button or cart API. The shop receives normal product and cart requests in your current session. You can decline and use the links manually.
+
+The development build also includes a script on `https://www.parfum-zentrum.de/*_z*`. It checks product IDs and purchase forms locally for the direct Idealo transfer. The extension does not save cart contents, remove items or place orders. Shop carts can persist after uninstalling the extension.
 
 ## What stays in your profile
 

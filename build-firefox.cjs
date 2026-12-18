@@ -18,7 +18,7 @@ manifest.browser_specific_settings = {
 };
 fs.mkdirSync(dest, {recursive:true});
 const files = manifest.content_scripts.flatMap(({js, css = []}) => [...js, ...css]);
-for (const name of [...files, ...manifest.background.scripts, 'shop.svg']) {
+for (const name of [...files, ...manifest.background.scripts, 'cart.html', 'cart.js', 'shop.svg']) {
   fs.copyFileSync(path.join(src, name), path.join(dest, name));
 }
 fs.writeFileSync(path.join(dest, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

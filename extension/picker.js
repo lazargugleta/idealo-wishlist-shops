@@ -329,6 +329,25 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
             fill.disabled = openAll.disabled = false;
           }
         };
+      } else if (urls.size) {
+        const guide = add(head, 'button', 'Zum Warenkorb (' + group.items.length + ')', 'fill-cart');
+        guide.title = 'Warenkorb für ' + shop + ' vorbereiten und Angebote prüfen';
+        guide.onclick = async event => {
+          if (!event.isTrusted || guide.disabled) return;
+          guide.disabled = true;
+          try {
+            const items = group.items.map(o => ({
+              name:o.product.name, price:money(o.item), url:o.shopUrl || o.product.shopUrl || null
+            }));
+            const result = await api.runtime.sendMessage({type:'prepareCart', shop, items});
+            if (!result?.ok) throw Error();
+            feedback.textContent = 'Warenkorbhilfe in neuem Tab geöffnet.';
+          } catch {
+            feedback.textContent = 'Bitte die Angebote einzeln öffnen.';
+          } finally {
+            guide.disabled = false;
+          }
+        };
       }
       add(head, 'strong', money(group.subtotal + group.shipping));
       openAll.onclick = async event => {
