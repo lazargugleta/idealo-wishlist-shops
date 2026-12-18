@@ -38,9 +38,9 @@
   outline:2px solid #0a3761; outline-offset:2px;
 }
 .isw-hidden { display:none !important }
-.isw-grouped { display:grid !important; grid-auto-flow:row }
+.isw-grouped:not(:has(> li[data-entry-id])) { display:grid !important; grid-auto-flow:row }
 .isw-grouped:has(> .wishlist-item-list) { grid-template-columns:1fr }
-.isw-grouped > :is(.wishlist-item-tile,.wishlist-item-list) { order:var(--isw-order) }
+.isw-grouped > :is(.wishlist-item-tile,.wishlist-item-list,li[data-entry-id]) { order:var(--isw-order) }
 .isw-heading { grid-column:1/-1; margin:10px 0 0; font-size:20px; overflow-wrap:anywhere }
 
 .isw-badge {
@@ -71,10 +71,12 @@
   background:#fff; cursor:pointer; font-size:14px;
 }
 .wishlist-item-tile > .isw-select { position:absolute; z-index:4; top:6px; right:6px }
+li[data-entry-id] > .isw-badge { margin:8px 0 0 }
+li[data-entry-id] > .isw-select { align-self:flex-start; margin-bottom:4px }
 .wishlist-item-list .isw-select { margin:5px 0 }
 .flipped > .isw-select { display:none }
 .isw-select:has(:checked) { color:var(--isw-blue); font-weight:500 }
-.wishlist-item-tile:has(> .isw-select input:checked) { outline:2px solid var(--blue-500,#076dcd) }
+:is(.wishlist-item-tile,li[data-entry-id]):has(> .isw-select input:checked) { outline:2px solid var(--blue-500,#076dcd) }
 #isw input, .isw-select input, #isw-cart input[type=checkbox] {
   margin:0; width:17px; height:17px; appearance:auto; position:static; opacity:1; accent-color:var(--isw-blue); cursor:pointer;
 }
