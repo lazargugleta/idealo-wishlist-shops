@@ -251,7 +251,7 @@
       watch();
       return;
     }
-    const cards = [...document.querySelectorAll('.wishlist-item-tile, .wishlist-item-list')];
+    const cards = [...document.querySelectorAll('.wishlist-item-tile, .wishlist-item-list, ul > li[data-entry-id]')];
     const parent = cards[0]?.parentElement;
     basket.useList(location.pathname);
     if (route !== location.href || parent !== list) {
@@ -275,7 +275,7 @@
   });
   function watch() {
     observer.observe(document.body, { childList: true, subtree: true, characterData:partner, attributes: true,
-      attributeFilter: ['href', 'src', 'data-src', 'data-product-id'] });
+      attributeFilter: ['href', 'src', 'data-src', 'data-product-id', 'data-entry-id'] });
   }
   watch();
   update();

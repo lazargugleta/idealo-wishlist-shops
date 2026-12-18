@@ -177,6 +177,31 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await page.locator('#isw small').filter({hasText:'3 von 4'}).waitFor();
     assert.equal(await page.locator('.isw-select input:checked').count(),0);
     assert.equal(requests.length,4);
+    // Idealo's new grid has no product link. Switching to rows replaces the whole list.
+    await page.evaluate(()=>{
+      document.querySelector('.wishlist-item-tile--container').outerHTML =
+        '<ul style="display:grid"><li data-entry-id="entry-1"><button aria-expanded="false">'+
+        '<img alt="" src="https://cdn.idealo.com/folder/Product/210000/0/210000001/s2_product.jpg">'+
+        '<p>Test Duft</p><p>€ 999</p></button></li></ul>';
+    });
+    const perfume=page.getByLabel('Auswählen · Test Duft');
+    await perfume.check();
+    assert.equal(await badges.locator('a').first().getAttribute('href'),'/preisvergleich/OffersOfProduct/210000001.html#offerlist-head');
+    await page.locator('#isw input').check();
+    assert.equal(await page.locator('li[data-entry-id]').evaluate(el=>getComputedStyle(el).order),'1');
+    await page.evaluate(()=>{
+      document.querySelector('ul.isw-grouped').outerHTML =
+        '<ul style="display:flex;flex-direction:column"><li data-entry-id="entry-1">'+
+        '<h2><a href="/preisvergleich/OffersOfProduct/210000001.html">Test Duft</a></h2></li></ul>';
+    });
+    await page.locator('li[data-entry-id] h2').waitFor();
+    await perfume.waitFor();
+    assert.ok(await perfume.isChecked());
+    assert.equal(await page.locator('ul.isw-grouped').evaluate(el=>getComputedStyle(el).display),'flex');
+    assert.equal(await badges.count(),1);
+    assert.equal(requests.length,4);
+    await perfume.uncheck();
+    await page.locator('#isw input').uncheck();
     await page.goto(url+'?large');
     await page.locator('#isw small').filter({hasText:'3 von 69'}).waitFor();
     await button.click();

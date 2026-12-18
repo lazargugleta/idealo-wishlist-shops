@@ -121,7 +121,7 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
 
   function attach({ card, id, path, direct, shopUrl, name: title }) {
     const img = card.querySelector('img.wishlist-image, img');
-    const name = title || img?.alt || card.querySelector('.wishlist-item-tile-front-details-title, h2, h3, strong')?.textContent.trim()
+    const name = title || img?.alt || card.querySelector('.wishlist-item-tile-front-details-title, h2, h3, button[aria-expanded] p, strong')?.textContent.trim()
       || 'Produkt ' + id;
     const key = id || (direct && 'direct:' + name);
     let label = card.querySelector('.isw-select');
