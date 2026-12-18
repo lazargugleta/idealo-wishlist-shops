@@ -37,9 +37,27 @@ api.runtime.onMessage.addListener((message, sender, reply) => {
     if (url.origin === shop) waiting.resolve(id && id === message.id ? id : null);
     return;
   }
-  if (!['openShop','fillCart'].includes(message?.type) ||
-      !api.runtime.getManifest().content_scripts[0].matches.some(pattern => sender.url.startsWith(pattern.slice(0,-1))) ||
-      !Array.isArray(message.urls) || !message.urls.length) return;
+  if (!api.runtime.getManifest().content_scripts[0].matches.some(pattern => sender.url.startsWith(pattern.slice(0,-1)))) return;
+  if (message?.type === 'prepareCart') {
+    const {shop, items} = message;
+    if (typeof shop !== 'string' || !Array.isArray(items) || !items.length ||
+        !items.every(item => {
+          if (typeof item?.name !== 'string' || typeof item.price !== 'string') return false;
+          if (item.url === null) return true;
+          const url = typeof item.url === 'string' && URL.parse(item.url);
+          return url?.protocol === 'https:' && !url.username && !url.password;
+        })) return;
+    const key = 'cart:' + crypto.randomUUID();
+    const url = api.runtime.getURL('cart.html#' + key);
+    api.storage.session.set({[key]:{shop, items}}).then(() =>
+      api.tabs.create({windowId:sender.tab.windowId, url})
+    ).then(() => reply({ok:true}), () => {
+      api.storage.session.remove(key);
+      reply({ok:false});
+    });
+    return true;
+  }
+  if (!['openShop','fillCart'].includes(message?.type) || !Array.isArray(message.urls) || !message.urls.length) return;
 
   const urls = [...new Set(message.urls)];
   for (const raw of urls) {

@@ -64,7 +64,13 @@ In this example, Ambra costs €1 more at Duftgarten. Buying both perfumes there
 
 Click **Zum Shop** for one item or **Alle öffnen (2)** for both in separate tabs.
 
-The development build also shows **In den Warenkorb (3)** for parfum-zentrum.de when all three items have Idealo offer links. The number follows your selection. One click adds one of each missing item and opens the shop’s cart. Existing items and quantities stay in place. Check the contents, prices, shipping and coupons before ordering. The extension never places an order.
+### From a wishlist to a shop’s cart (development build)
+
+1. Choose **Zum Warenkorb** beside a shop. Check off anything already in its cart. Most shops cannot report existing quantities to the extension.
+2. Select **In den Warenkorb** and allow access to that shop. The helper follows your offers in one tab and attempts to add one of each remaining item. It looks for a clear product match, an add button and confirmation from the shop.
+3. If a product needs a size, the seller is unclear or the shop does not confirm an addition, check the shop tab before continuing. Use the linked checklist for marketplaces and unsupported shops. Verify the final contents, prices, shipping and coupons before ordering.
+
+The helper works across product categories. Automatic transfer depends on the shop’s layout. For parfum-zentrum.de with complete Idealo links, **In den Warenkorb** opens the cart directly and skips existing items. The extension never places an order.
 
 ## 3. Save a shop’s shipping rules
 
