@@ -65,8 +65,8 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
         assert.equal(await store.isVisible(), name === 'edge');
         if (name === 'edge') {
           assert.equal(await store.getAttribute('href'), 'https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh');
-          assert.match(instructions, /1\.6\.0.*idealo\.at only/);
-          assert.ok(instructions.includes('Manual install '+version+' for all five sites'));
+          assert.match(instructions, /select Get.*all five wishlist sites/);
+          assert.match(instructions, /install manually from a ZIP/);
           assert.match(instructions, /edge:\/\/extensions/);
           assert.ok((await dialog.locator('.version').getAttribute('href')).endsWith('/v'+version));
         }
