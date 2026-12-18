@@ -21,3 +21,4 @@
 - Chrome may confirm tab creation before Playwright exposes the pages. Register page listeners before clicking the shop button and wait for the expected pages.
 - Browser-initiated tabs can bypass Playwright routes. Disable external name resolution in the fixture browser and assert the navigation timing URL since the error page hides it. Give direct-offer fixtures distinct product titles as used by the live list.
 - Parfum-Zentrum can redirect a cart addition to the referring product. Read the cart again to verify the result. Retrying the add can double the quantity.
+- Native cart submissions can replace the page before the extension receives a reply. Verify the resulting cart row without repeating the click. In live test logs, a navigation request can arrive before its frame exists. Use the request URL instead of request.frame().
