@@ -62,7 +62,9 @@ In this example, Ambra costs €1 more at Duftgarten. Buying both perfumes there
 
 ![Duftgarten sells both items for €51 delivered. Separate orders cost €58.80.](docs/basket.png)
 
-Click **Zum Shop** for one item or **Alle öffnen (2)** for both in separate tabs. Check the final price and coupons at the shop. The extension never adds items to a cart or places orders.
+Click **Zum Shop** for one item or **Alle öffnen (2)** for both in separate tabs.
+
+The development build also shows **In den Warenkorb (3)** for parfum-zentrum.de when all three items have Idealo offer links. The number follows your selection. One click adds one of each missing item and opens the shop’s cart. Existing items and quantities stay in place. Check the contents, prices, shipping and coupons before ordering. The extension never places an order.
 
 ## 3. Save a shop’s shipping rules
 

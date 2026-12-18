@@ -16,6 +16,8 @@ On Geizhals and Amazon, the extension reads the current list and any Geizhals re
 
 Opening a product, seller or shipping link navigates to the destination, sometimes through an Idealo or Geizhals redirect. The destination receives ordinary web requests. Opening a group sends a request for each linked product. Check manually entered URLs before opening them.
 
+The development build has a script on product pages matching `https://www.parfum-zentrum.de/*_z*`. It checks the product ID and purchase form locally. Only **In den Warenkorb** starts a cart transfer. It follows the selected Idealo offers for that shop in one tab and uses the shop’s own session to read the cart and add missing products. The extension does not save cart contents, remove items or place orders. The shop keeps its cart even if you uninstall the extension.
+
 ## What stays in your profile
 
 Selections use the website, wishlist path and product IDs or direct-offer titles. Shipping rules are saved per website and seller. The original idealo.at keys are preserved. Idealo prices, sellers, postage and offer links are cached locally for one hour. Expired entries are cleared on a subsequent visit to that site. Amazon and Geizhals offers and manual entries stay in the current page and reset on reload.

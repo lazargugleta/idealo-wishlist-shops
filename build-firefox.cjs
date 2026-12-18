@@ -17,8 +17,8 @@ manifest.browser_specific_settings = {
   gecko_android: { strict_min_version: '142.0' }
 };
 fs.mkdirSync(dest, {recursive:true});
-const [{js, css}] = manifest.content_scripts;
-for (const name of [...js, ...css, ...manifest.background.scripts, 'shop.svg']) {
+const files = manifest.content_scripts.flatMap(({js, css = []}) => [...js, ...css]);
+for (const name of [...files, ...manifest.background.scripts, 'shop.svg']) {
   fs.copyFileSync(path.join(src, name), path.join(dest, name));
 }
 fs.writeFileSync(path.join(dest, 'manifest.json'), JSON.stringify(manifest, null, 2) + '\n');

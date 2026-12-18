@@ -284,7 +284,6 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
       add(head, 'strong', shop);
       const urls = new Set();
       const openAll = add(head, 'button', '', 'open-all');
-      add(head, 'strong', money(group.subtotal + group.shipping));
       const feedback = add(block, 'small', '', 'tab-status');
       feedback.setAttribute('role', 'status');
       for (const o of group.items) {
@@ -311,6 +310,27 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
       openAll.textContent = 'Alle öffnen (' + urls.size + ')';
       openAll.setAttribute('aria-label', openAll.textContent + ' · ' + shop);
       openAll.disabled = !urls.size;
+      if (!partner && shop === 'parfum-zentrum.de' && urls.size === group.items.length &&
+          group.items.every(o => o.product.id && shopLink(o.shopUrl, o.product.id))) {
+        const fill = add(head, 'button', 'In den Warenkorb (' + urls.size + ')', 'fill-cart');
+        fill.title = 'Fehlende Artikel einmal bei ' + shop + ' hinzufügen und Warenkorb öffnen';
+        fill.onclick = async event => {
+          if (!event.isTrusted || fill.disabled) return;
+          fill.disabled = openAll.disabled = true;
+          feedback.textContent = 'Shoplinks werden geprüft …';
+          try {
+            const result = await api.runtime.sendMessage({type:'fillCart', urls:[...urls]});
+            feedback.textContent = result?.ok
+              ? urls.size + ' Artikel im Shop-Warenkorb. Bitte Preise und Mengen prüfen.'
+              : 'Warenkorb unvollständig. Bitte im Shop prüfen oder „Alle öffnen“ verwenden.';
+          } catch {
+            feedback.textContent = 'Bitte den Warenkorb im Shop prüfen.';
+          } finally {
+            fill.disabled = openAll.disabled = false;
+          }
+        };
+      }
+      add(head, 'strong', money(group.subtotal + group.shipping));
       openAll.onclick = async event => {
         if (!event.isTrusted || openAll.disabled) return;
         openAll.disabled = true;
