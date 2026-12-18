@@ -47,8 +47,8 @@
   bar.innerHTML = `
     <div><strong>Shopvergleich</strong><small role="status"></small></div>
     <select aria-label="Preisvergleich nach">
-      <option value="total">Inkl. Versand</option>
       <option value="item">Ohne Versand</option>
+      <option value="total">Inkl. Versand</option>
     </select>
     <select aria-label="Nach günstigstem Shop filtern"></select>
     <label><input type="checkbox"> Nach Shop gruppieren</label>

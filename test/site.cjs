@@ -64,9 +64,9 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
         if (name === 'edge') {
           assert.equal(await store.getAttribute('href'), 'https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh');
           assert.match(instructions, /1\.6\.0.*idealo\.at only/);
-          assert.match(instructions, /Manual preview 1\.7\.0 for all five sites/);
+          assert.match(instructions, /Manual preview 1\.7\.1 for all five sites/);
           assert.match(instructions, /edge:\/\/extensions/);
-          assert.ok(url.pathname.endsWith('/v1.7.0/Idealo-Wishlist-Shops-Chrome-1.7.0.zip'));
+          assert.ok(url.pathname.endsWith('/v1.7.1/Idealo-Wishlist-Shops-Chrome-1.7.1.zip'));
         }
         for (const site of sites) assert.ok(instructions.includes(site));
         await page.keyboard.press('Escape');

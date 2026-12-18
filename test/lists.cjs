@@ -41,6 +41,7 @@ const amazon = '<ul id="g-items">'+amazonItem(1,'3,00 €')+amazonItem(2,'GRATIS
     await page.locator('#isw button').click();
     await page.locator('.isw-shop').waitFor();
     assert.match(await page.innerText('.isw-badge'), /Schuhshop/);
+    assert.match(await page.innerText('.isw-badge'), /1\.234,56\s+€ zzgl\. Versand/);
     await check.check();
     await order.click();
     assert.match(await total.innerText(),/1\.239,46/);
