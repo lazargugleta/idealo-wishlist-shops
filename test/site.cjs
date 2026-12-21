@@ -52,6 +52,35 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
       ['Open Firefox Add-ons', 'https://addons.mozilla.org/en-US/firefox/addon/merkzettel-shopvergleich/'],
       ['Open Edge Add-ons', 'https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh']
     ];
+    const chromeZip = await page.locator('#chrome-zip').getAttribute('href');
+    for (const [userAgent,label,url] of [
+      ['Mozilla/5.0 Gecko/20100101 Firefox/140.0', 'Get for Firefox', stores[0][1]],
+      ['Mozilla/5.0 Chrome/140.0 Safari/537.36 Edg/140.0', 'Get for Edge', stores[1][1]],
+      ['Mozilla/5.0 Chrome/140.0 Safari/537.36', 'Get Chrome ZIP', chromeZip],
+      ['Mozilla/5.0 (Android) Chrome/140.0 Mobile Safari/537.36', 'Get extension', '#extensions'],
+      ['Mozilla/5.0 Version/18.0 Safari/605.1.15', 'Get extension', '#extensions']
+    ]) {
+      const tab = await browser.newPage({userAgent, reducedMotion:'reduce'});
+      tab.setDefaultTimeout(5000);
+      await tab.goto(page.url());
+      const install = tab.locator('.actions .primary');
+      assert.equal(await install.innerText(), label);
+      assert.equal(await install.getAttribute('href'), url);
+      if (url === '#extensions') {
+        await install.click();
+        assert.equal(new URL(tab.url()).hash, '#extensions');
+      } else if (url === chromeZip) {
+        await tab.route(url, route => route.fulfill({headers:{'Content-Disposition':'attachment; filename=Chrome.zip'}, body:'ZIP'}));
+        const [download] = await Promise.all([tab.waitForEvent('download'), install.click()]);
+        assert.equal(download.url(), url);
+      } else {
+        await tab.context().route(url, route => route.fulfill({body:'Store listing'}));
+        const [store] = await Promise.all([tab.waitForEvent('popup'), install.click()]);
+        assert.equal(store.url(), url);
+        assert.equal(await store.evaluate(() => window.opener), null);
+      }
+      await tab.context().close();
+    }
     for (const [,url] of stores) await page.context().route(url, route => route.fulfill({body:'Store listing'}));
     for (const width of [390,1280]) {
       await page.setViewportSize({width,height:850});
