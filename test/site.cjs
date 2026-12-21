@@ -48,11 +48,25 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
       assert.equal(await page.textContent('#saving'), (mask & 5) === 5 ? '€13.90' : '€0.00');
     }
 
+    const stores = [
+      ['Open Firefox Add-ons', 'https://addons.mozilla.org/en-US/firefox/addon/merkzettel-shopvergleich/'],
+      ['Open Edge Add-ons', 'https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh']
+    ];
+    for (const [,url] of stores) await page.context().route(url, route => route.fulfill({body:'Store listing'}));
     for (const width of [390,1280]) {
       await page.setViewportSize({width,height:850});
+      const dialog = page.getByRole('dialog');
+      for (const [label,url] of stores) {
+        const link = page.getByRole('link', {name:new RegExp(label)});
+        assert.equal(await link.getAttribute('href'), url);
+        assert.equal(await link.getAttribute('target'), '_blank');
+        const [store] = await Promise.all([page.waitForEvent('popup'), link.click()]);
+        assert.equal(store.url(), url);
+        await store.close();
+        assert.ok(!await dialog.isVisible());
+      }
       for (const name of ['chrome','firefox','edge']) {
-        await page.locator('[data-browser=' + name + ']').click();
-        const dialog = page.getByRole('dialog');
+        await page.getByRole('button', {name:new RegExp('ZIP install guide for ' + name, 'i')}).click();
         assert.ok(await dialog.isVisible());
         const {version} = require('../extension/manifest.json');
         const url = new URL(await dialog.locator('#zip').getAttribute('href'));
@@ -61,23 +75,9 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
         assert.equal(url.pathname, '/lazargugleta/idealo-wishlist-shops/releases/download/v'+version+'/Idealo-Wishlist-Shops-'+build+'-'+version+'.zip');
         assert.match(await dialog.innerText(), new RegExp(name, 'i'));
         const instructions = await dialog.innerText();
-        const firefoxStore = dialog.locator('#firefox-store a');
-        assert.equal(await firefoxStore.isVisible(), name === 'firefox');
-        if (name === 'firefox') {
-          assert.equal(await firefoxStore.getAttribute('href'), 'https://addons.mozilla.org/en-US/firefox/addon/merkzettel-shopvergleich/');
-          assert.match(instructions, /Add to Firefox/);
-          assert.match(instructions, /install temporarily from a ZIP/);
-          assert.match(instructions, /Load Temporary Add-on/);
-        }
-        const store = dialog.locator('#edge-store a');
-        assert.equal(await store.isVisible(), name === 'edge');
-        if (name === 'edge') {
-          assert.equal(await store.getAttribute('href'), 'https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh');
-          assert.match(instructions, /select Get.*all five wishlist sites/);
-          assert.match(instructions, /install manually from a ZIP/);
-          assert.match(instructions, /edge:\/\/extensions/);
-          assert.ok((await dialog.locator('.version').getAttribute('href')).endsWith('/v'+version));
-        }
+        if (name === 'chrome') assert.equal(await page.locator('#chrome-zip').getAttribute('href'), url.href);
+        assert.ok(instructions.includes(name === 'firefox' ? 'Load Temporary Add-on' : name + '://extensions'));
+        assert.ok((await dialog.locator('.version').getAttribute('href')).endsWith('/v'+version));
         for (const site of sites) assert.ok(instructions.includes(site));
         await page.keyboard.press('Escape');
         assert.ok(!await dialog.isVisible());
