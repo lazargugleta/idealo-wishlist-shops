@@ -93,7 +93,7 @@
     <h2 id="choose">Choose your browser</h2>
     <div class="browsers">
       <button data-browser="chrome"><img src="chrome.png" alt=""><span>Google Chrome<small>Manual install</small></span><svg aria-hidden="true"><use href="#download"/></svg></button>
-      <button data-browser="firefox"><img src="firefox.png" alt=""><span>Mozilla Firefox<small>Temporary install</small></span><svg aria-hidden="true"><use href="#download"/></svg></button>
+      <button data-browser="firefox"><img src="firefox.png" alt=""><span>Mozilla Firefox<small>Store or ZIP</small></span><svg aria-hidden="true"><use href="#download"/></svg></button>
       <button data-browser="edge"><img src="edge.png" alt=""><span>Microsoft Edge<small>Store or ZIP</small></span><svg aria-hidden="true"><use href="#download"/></svg></button>
     </div>
   </section>
@@ -129,6 +129,10 @@
   <form method="dialog"><button aria-label="Close">×</button></form>
   <img id="browser-logo" alt="">
   <h2 id="install-title"></h2>
+  <div id="firefox-store" hidden>
+    <p>Open <a href="https://addons.mozilla.org/en-US/firefox/addon/merkzettel-shopvergleich/" target="_blank" rel="noopener noreferrer">Firefox Add-ons</a> and select <strong>Add to Firefox</strong>. The extension stays installed when you restart Firefox.</p>
+    <p><strong>Or install temporarily from a ZIP</strong></p>
+  </div>
   <div id="edge-store" hidden>
     <p>Open <a href="https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh" target="_blank" rel="noopener noreferrer">Microsoft Edge Add-ons</a> and select <strong>Get</strong>. The store version supports all five wishlist sites.</p>
     <p><strong>Or install manually from a ZIP</strong></p>
