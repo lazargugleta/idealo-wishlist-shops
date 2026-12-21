@@ -40,6 +40,31 @@ const dialog = document.querySelector('dialog');
 const version = '1.8.0';
 const zipUrl = build => 'https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v' + version + '/Idealo-Wishlist-Shops-' + build + '-' + version + '.zip';
 document.querySelector('#chrome-zip').href = zipUrl('Chrome');
+
+function installTarget(ua) {
+  if (/Android|Mobile|iPhone|iPad|iPod/.test(ua)) return;
+  if (/Firefox\//.test(ua)) return ['#firefox-store', 'Get for Firefox'];
+  // Edge also reports Chrome in its user agent.
+  if (/Edg\//.test(ua)) return ['#edge-store', 'Get for Edge'];
+  if (/Chrome\//.test(ua) && !/OPR\/|Vivaldi\/|SamsungBrowser\//.test(ua) && !navigator.brave) {
+    return ['#chrome-zip', 'Get Chrome ZIP'];
+  }
+}
+
+const target = installTarget(navigator.userAgent);
+if (target) {
+  const [selector, label] = target;
+  const source = document.querySelector(selector);
+  const install = document.querySelector('.actions .primary');
+  install.href = source.href;
+  install.querySelector('span').textContent = label;
+  if (source.target) {
+    install.target = source.target;
+    install.rel = source.rel;
+    install.querySelector('use').setAttribute('href', '#external');
+  }
+}
+
 for (const button of document.querySelectorAll('[data-browser]')) {
   button.addEventListener('click', () => {
     const browser = button.dataset.browser;
