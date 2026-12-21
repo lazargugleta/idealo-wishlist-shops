@@ -34,6 +34,8 @@ On Amazon, a list price alone does not identify a seller or include delivery. Ch
 
 ## Install
 
+**Mozilla Firefox** — [Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/merkzettel-shopvergleich/). Select **Add to Firefox** and confirm the installation. The extension stays installed when you restart Firefox.
+
 **Microsoft Edge** — [Install from Microsoft Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/merkzettel-%C2%B7-shopvergleic/fhgpkejjgofgaiamcakakfhdoihmgbkh). Select **Get** and confirm the installation. The store version supports all five wishlist sites.
 
 ### Manual install 1.8.0 for all five sites

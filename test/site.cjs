@@ -61,6 +61,14 @@ const {chromium} = require(process.env.PWCORE || 'playwright-core');
         assert.equal(url.pathname, '/lazargugleta/idealo-wishlist-shops/releases/download/v'+version+'/Idealo-Wishlist-Shops-'+build+'-'+version+'.zip');
         assert.match(await dialog.innerText(), new RegExp(name, 'i'));
         const instructions = await dialog.innerText();
+        const firefoxStore = dialog.locator('#firefox-store a');
+        assert.equal(await firefoxStore.isVisible(), name === 'firefox');
+        if (name === 'firefox') {
+          assert.equal(await firefoxStore.getAttribute('href'), 'https://addons.mozilla.org/en-US/firefox/addon/merkzettel-shopvergleich/');
+          assert.match(instructions, /Add to Firefox/);
+          assert.match(instructions, /install temporarily from a ZIP/);
+          assert.match(instructions, /Load Temporary Add-on/);
+        }
         const store = dialog.locator('#edge-store a');
         assert.equal(await store.isVisible(), name === 'edge');
         if (name === 'edge') {
