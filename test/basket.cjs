@@ -5,6 +5,14 @@ const { shippingRules, optimize } = require('node:vm').runInNewContext(
 const offer = (shop,item,fee,free=null) => ({shop,item,fee,free});
 const product = (...offers) => ({offers});
 const solve = p => optimize(p,shippingRules(p));
+const oneShop = (p, rules=shippingRules(p)) => optimize(p,rules,{singleShop:true});
+const split = [product(offer('A',900,100),offer('B',1200,200)),product(offer('B',1000,200),offer('C',900,100))];
+assert.equal(solve(split).cost,2000);
+assert.equal(oneShop(split).cost,2400);
+assert.equal(oneShop(split).groups.get('B').items.length,2);
+assert.equal(oneShop([product(offer('A',100,0)),product(offer('B',100,0))]),null);
+// The higher-priced offer from the same shop qualifies the whole order for free shipping.
+assert.equal(oneShop([product(offer('A',500,200),offer('A',550,200,1000)),product(offer('A',450,200))]).cost,1000);
 const pair = [product(offer('A',1000,200),offer('B',1100,300)), product(offer('B',1000,300))];
 assert.equal(solve(pair).cost,2400);
 assert.equal(solve(pair).individual,2500);
@@ -42,9 +50,18 @@ for(let t=0;t<400;t++){
   assert.equal(plan.cost,brute(products,rules));
   assert.ok(plan.cost<=plan.individual);
   assert.equal([...plan.groups.values()].reduce((s,g)=>s+g.shipping+g.subtotal,0),plan.cost);
+  const single=oneShop(products,rules);
+  const costs=[...rules.keys()].map(shop=>brute(products.map(p=>product(...p.offers.filter(o=>o.shop===shop))),rules));
+  assert.equal(single?.cost ?? Infinity,Math.min(...costs));
+  if(single){
+    assert.equal(single.groups.size,1);
+    assert.equal([...single.groups.values()][0].items.length,products.length);
+    assert.ok(single.cost>=plan.cost);
+  }
 }
 const big=Array.from({length:69},(_,i)=>product(...Array.from({length:10},(_,j)=>offer('Shop'+j,2000+random(500),3000,250000))));
-const approx=optimize(big,shippingRules(big),0);
+const approx=optimize(big,shippingRules(big),{limitMs:0});
 assert.equal(approx.exact,false);
 assert.equal([...approx.groups.values()].flatMap(g=>g.items).length,69);
-console.log('Passed 400 exhaustive comparisons, threshold and rate cases, incomplete baskets and 69-item timeout.');
+assert.equal([...oneShop(big).groups.values()][0].items.length,69);
+console.log('Passed 400 exhaustive comparisons in both modes, threshold and rate cases, incomplete baskets and 69-item timeout.');
