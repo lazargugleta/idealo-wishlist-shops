@@ -9,7 +9,7 @@ button,a{transition:background .2s,color .2s,border-color .2s,box-shadow .2s,tra
 svg:not(.orbits){width:1.35rem;height:1.35rem;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .icons{position:absolute;visibility:hidden}
 .wrap{width:min(92%,1376px);margin:auto}
-header,footer,.brand,nav,.actions,.pill,.badge,.demo-title,.total,.saved,.browsers button{display:flex;align-items:center}
+header,footer,.brand,nav,.actions,.pill,.badge,.demo-title,.total,.saved,.browser-card a{display:flex;align-items:center}
 header{height:clamp(82px,7vw,104px);justify-content:space-between;padding-inline:1.2%}
 .brand{font-size:1.4rem;letter-spacing:-.055em;font-weight:780;gap:.56rem}
 .brand img{width:35px}
@@ -68,11 +68,14 @@ small{display:block;color:#65728b;font-weight:450;font-size:.85rem;letter-spacin
 #extensions{margin-top:clamp(35px,3.8vw,62px)}
 #choose{font-size:clamp(1.5rem,2.1vw,2rem);letter-spacing:-.05em;margin-bottom:1.18rem}
 .browsers{display:grid;grid-template-columns:repeat(3,1fr);gap:1.35rem}
-.browsers button{padding:clamp(19px,2vw,32px);border:1px solid var(--border);border-radius:22px;gap:1.12rem;text-align:left;letter-spacing:-.03em;font-weight:675;font-size:clamp(1.05rem,1.45vw,1.34rem);box-shadow:0 5px 16px #0e3c8908}
-.browsers button:hover{border-color:#90b7ff;transform:translateY(-3px);box-shadow:0 10px 24px #0e3c8915}
+.browser-card{display:flex;flex-direction:column;border:1px solid var(--border);border-radius:22px;box-shadow:0 5px 16px #0e3c8908}
+.browser-card a{flex:1;padding:clamp(19px,2vw,32px);border-radius:21px 21px 0 0;gap:1.12rem;letter-spacing:-.03em;font-weight:675;font-size:clamp(1.05rem,1.45vw,1.34rem)}
+.browser-card button{border-top:1px solid var(--border);border-radius:0 0 21px 21px;min-height:46px;background:#f8faff;color:var(--body);font-size:.9rem;font-weight:550}
+.browser-card :is(a,button):hover{background:#edf4ff;color:var(--blue)}
+.browser-card a:hover svg{background:var(--blue);color:white}
 .browsers img{width:clamp(44px,4.2vw,64px)}
-.browsers svg{margin-left:auto;background:#edf4ff;color:var(--blue);width:44px;height:44px;padding:11px;border-radius:50%}
-.browsers small{font-size:.95rem}
+.browser-card a svg{flex-shrink:0;margin-left:auto;background:#edf4ff;color:var(--blue);width:44px;height:44px;padding:11px;border-radius:50%}
+.browsers small{font-size:.95rem;color:var(--blue);font-weight:550}
 .split{display:grid;grid-template-columns:39% 54%;justify-content:space-between;padding:clamp(60px,7.2vw,108px) 2%}
 h2{font-size:clamp(2rem,3.2vw,3.1rem);letter-spacing:-.055em;line-height:1.12}
 #guide{align-items:center}
@@ -123,7 +126,9 @@ dialog p{font-size:.925rem}
   .total small{font-size:.77rem}
   .actions .pill{padding:.9rem 1.12rem;font-size:.95rem}
   .browsers{gap:1rem}
-  .browsers button{gap:.8rem}
+  .browser-card a{gap:.7rem;padding:1rem}
+  .browser-card a svg{width:38px;height:38px;padding:9px}
+  .browsers small{font-size:.875rem}
 }
 @media(max-width:950px){
   .hero{grid-template-columns:1fr;text-align:center;padding:0 1.2rem;background:radial-gradient(ellipse at 70% 76%,#5caaff 0%,#115dfe 33%,transparent 68%),linear-gradient(130deg,#061d57,#004fc4)}
@@ -136,7 +141,7 @@ dialog p{font-size:.925rem}
   .demo{text-align:left;padding:1.5rem;width:min(82%,420px)}
   .saved{left:-10%}
   .orbits{top:auto;bottom:0;height:56%;right:50%;transform:translateX(50%)}
-  .browsers button{flex-wrap:wrap}
+  .browser-card a{flex-wrap:wrap}
   .browsers span{order:2;width:100%}
   nav{margin-right:0;gap:1.25rem}
   .split{padding-inline:0;grid-template-columns:43% 54%}
@@ -181,9 +186,8 @@ dialog p{font-size:.925rem}
   .total strong{font-size:1.25rem}
   .hint{bottom:1.8rem;font-size:.78rem}
   .browsers,.split{grid-template-columns:1fr}
-  .browsers button{flex-wrap:nowrap;padding:1.1rem;border-radius:16px;gap:1rem}
+  .browser-card a{flex-wrap:nowrap}
   .browsers span{width:auto;order:0}
-  .browsers small{font-size:.875rem}
   .split{gap:1.6rem;padding-block:3.4rem}
   #guide h2{margin-bottom:1.4rem}
   .screen{border-radius:18px}

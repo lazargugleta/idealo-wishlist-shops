@@ -37,11 +37,14 @@ for (const step of steps) {
 }
 
 const dialog = document.querySelector('dialog');
+const version = '1.8.0';
+const zipUrl = build => 'https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v' + version + '/Idealo-Wishlist-Shops-' + build + '-' + version + '.zip';
+document.querySelector('#chrome-zip').href = zipUrl('Chrome');
 for (const button of document.querySelectorAll('[data-browser]')) {
   button.addEventListener('click', () => {
     const browser = button.dataset.browser;
     const firefox = browser === 'firefox';
-    const name = button.querySelector('span').firstChild.textContent;
+    const name = button.closest('.browser-card').querySelector('span').firstChild.textContent;
     const steps = firefox ? [
       'Download the Firefox ZIP. Keep it zipped.',
       'In Firefox 140 or later, open about:debugging#/runtime/this-firefox.',
@@ -52,17 +55,13 @@ for (const button of document.querySelectorAll('[data-browser]')) {
       'Choose “Load unpacked” and select the folder containing manifest.json. Reload your wishlist.'
     ];
     dialog.querySelector('img').src = browser + '.png';
-    dialog.querySelector('h2').textContent = 'Install on ' + name;
-    dialog.querySelector('#firefox-store').hidden = !firefox;
-    dialog.querySelector('#edge-store').hidden = browser !== 'edge';
+    dialog.querySelector('h2').textContent = name + ' ZIP install guide';
     dialog.querySelector('ol').replaceChildren(...steps.map(text => {
       const item = document.createElement('li');
       item.textContent = text;
       return item;
     }));
-    const version = '1.8.0';
-    const build = firefox ? 'Firefox' : 'Chrome';
-    dialog.querySelector('#zip').href = 'https://github.com/lazargugleta/idealo-wishlist-shops/releases/download/v' + version + '/Idealo-Wishlist-Shops-' + build + '-' + version + '.zip';
+    dialog.querySelector('#zip').href = zipUrl(firefox ? 'Firefox' : 'Chrome');
     dialog.querySelector('.version').href = 'https://github.com/lazargugleta/idealo-wishlist-shops/releases/tag/v' + version;
     dialog.querySelector('.version').textContent = 'Version ' + version + ' release notes';
     dialog.showModal();
