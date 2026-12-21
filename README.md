@@ -64,6 +64,8 @@ In this example, Ambra costs €1 more at Duftgarten. Buying both perfumes there
 
 ![Duftgarten sells both items for €51 delivered. Separate orders cost €58.80.](docs/basket.png)
 
+Tick **Nur ein Shop** to buy everything from one seller. The basket shows the difference from the best combination it found across shops, including shipping. If no seller has every item in the loaded offers, untick the box to see the split order.
+
 Click **Zum Shop** for one item or **Alle öffnen (2)** for both in separate tabs.
 
 ### From a wishlist to a shop’s cart

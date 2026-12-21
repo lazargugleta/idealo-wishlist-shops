@@ -31,7 +31,7 @@ function postage(rule, subtotal, fee) {
   return rule.from && subtotal >= rule.from ? Math.min(normal, rule.reduced) : normal;
 }
 
-function optimize(products, rules, limitMs = 450) {
+function optimize(products, rules, { limitMs = 450, singleShop = false } = {}) {
   if (!products.length || products.some(p => !p.offers.length)) return null;
   const shops = [...rules.keys()];
   const indices = new Map(shops.map((name, i) => [name, i]));
@@ -63,11 +63,16 @@ function optimize(products, rules, limitMs = 450) {
     for (let i = 0; i < shops.length; i++) price += postage(rates[i], amount[i], fees[i]);
     if (price < cost) { cost = price; chosen = plan.slice(); }
   }
-  score(rows.map(r => r[0]));
-  score(rows.map(r => r.reduce((a,b) => a.item <= b.item ? a : b)));
-  for (let i = 0; i < shops.length; i++) {
-    score(rows.map(r => r.find(o => o.index === i) || r[0]));
+  if (!singleShop) {
+    score(rows.map(r => r[0]));
+    score(rows.map(r => r.reduce((a,b) => a.item <= b.item ? a : b)));
   }
+  for (let i = 0; i < shops.length; i++) {
+    const offers = rows.map(r => r.find(o => o.index === i));
+    if (singleShop && offers.includes(undefined)) continue;
+    score(offers.map((o,k) => o || rows[k][0]));
+  }
+  if (!chosen.length) return null;
 
   // Lower bound: cheapest unassigned items plus shipping that cannot disappear.
   const remaining = new Array(rows.length + 1).fill(0);
@@ -91,6 +96,7 @@ function optimize(products, rules, limitMs = 450) {
     if (lower >= cost) return;
     if (k === rows.length) { cost = lower; chosen = plan.slice(); return; }
     for (const o of rows[k]) {
+      if (singleShop && k && o.index !== plan[0].index) continue;
       const i = o.index, oldFee = fees[i];
       fees[i] = Math.max(oldFee, o.fee);
       amount[i] += o.item;

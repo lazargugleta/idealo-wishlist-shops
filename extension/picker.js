@@ -32,7 +32,10 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
   modal.innerHTML = `
     <header><strong></strong><button type="button" aria-label="Schließen">×</button></header>
     <div class="inside">
-      <label class="vouchers"><input type="checkbox" checked> Gutscheinpreise berücksichtigen</label>
+      <div class="options">
+        <label class="vouchers"><input type="checkbox" checked> Gutscheinpreise berücksichtigen</label>
+        <label><input class="single-shop" type="checkbox"> Nur ein Shop</label>
+      </div>
       <section class="manual"></section>
       <section class="bill" aria-live="polite"></section>
       <details><summary>Versandkosten und Grenzen bearbeiten</summary>
@@ -44,7 +47,8 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
       <p class="note">Je ein Stück. Nur geladene Angebote mit Preis und Versand. Schwellen beziehen sich auf den Warenwert nach Rabatt. Gutscheine, Versand und Verfügbarkeit bitte vor dem Kauf im Shop prüfen.</p>
     </div>`;
   modal.querySelector('header strong').textContent = 'Warenkorb · ' + market;
-  const coupons = modal.querySelector('input');
+  const coupons = modal.querySelector('.vouchers input');
+  const singleShop = modal.querySelector('.single-shop');
   if (partner) {
     coupons.parentElement.remove();
     modal.querySelector('.note').textContent = 'Je ein Stück. Nur geladene und ergänzte Angebote. Händler, Lieferland und Versand bitte beim Kauf prüfen. Eigene Angebote gelten nur bis zum Neuladen.';
@@ -238,7 +242,7 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
     };
   }
 
-  function render() {
+  function render(event) {
     bill.replaceChildren();
     const products = [...selected.values()].map(entry => {
       const data = cache.get(entry.id);
@@ -249,7 +253,7 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
     const detected = shippingRules(products, !scope);
     const rules = new Map();
     for (const [shop, rule] of detected) rules.set(shop, { ...rule, ...overrides.get(shop) });
-    editRates(rules, detected);
+    if (event?.target !== singleShop) editRates(rules, detected);
     const missing = products.filter(p => !p.offers.length);
     if (missing.length) {
       add(bill, 'strong', 'Kein vollständiger Preis für die Auswahl');
@@ -268,15 +272,33 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
       }
       return;
     }
-    const { cost, individual, exact, groups } = optimize(products, rules);
+    const best = optimize(products, rules);
+    const plan = singleShop.checked && best.groups.size > 1
+      ? optimize(products, rules, { singleShop:true }) : best;
+    const comparison = (best.groups.size === 1 ? 'Ohne Einschränkung' : 'Mit ' + best.groups.size + ' Shops') +
+      ' ' + money(best.cost) + (best.exact ? '' : ' (Suche zeitlich begrenzt)');
+    if (!plan) {
+      add(bill, 'strong', 'Kein Shop hat alle ausgewählten Artikel in den geladenen Angeboten.');
+      add(bill, 'p', comparison + ' inkl. Versand. „Nur ein Shop“ abwählen, um die Angebote zu sehen.');
+      return;
+    }
+    const { cost, individual, exact, groups } = plan;
     const hero = add(bill, 'div', null, 'total');
     const title = add(hero, 'div');
-    add(title, 'small', exact ? 'Günstigste Kombination nach Versandregeln' : 'Beste gefundene Kombination · Suche zeitlich begrenzt');
+    const heading = singleShop.checked ? 'Günstigster Shop für alle Artikel' : 'Günstigste Kombination nach Versandregeln';
+    add(title, 'small', exact ? heading : 'Beste gefundene Kombination · Suche zeitlich begrenzt');
     add(title, 'strong', money(cost) + ' inkl. Versand');
     add(title, 'span', products.length + ' Artikel · ' + groups.size + (groups.size === 1 ? ' Shop' : ' Shops'));
     const saving = add(hero, 'div');
-    add(saving, 'small', 'Einzeln bestellt ' + money(individual));
-    add(saving, 'b', money(individual - cost) + ' gespart');
+    if (singleShop.checked) {
+      const diff = cost - best.cost;
+      add(saving, 'small', comparison);
+      add(saving, 'b', diff ? money(Math.abs(diff)) + (diff > 0 ? ' mehr' : ' weniger') : 'Gleicher Preis',
+        diff > 0 ? 'extra' : '');
+    } else {
+      add(saving, 'small', 'Einzeln bestellt ' + money(individual));
+      add(saving, 'b', money(individual - cost) + ' gespart');
+    }
     for (const [shop, group] of groups) {
       const rule = rules.get(shop);
       const block = add(bill, 'section', null, 'order');
@@ -421,6 +443,7 @@ function createBasket(cache, pretty, scan, selections, overrides, api, scope, pa
   }
 
   coupons.onchange = render;
+  singleShop.onchange = render;
   open.onclick = async () => {
     if (loading) { cancelled = true; await scan([]); return; }
     loading = true;

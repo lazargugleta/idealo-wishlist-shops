@@ -107,12 +107,14 @@ li[data-entry-id] > .isw-select { align-self:flex-start; margin-bottom:4px }
 #isw-cart header { background:white; border-bottom:1px solid #d2d2d2; padding:14px 22px; position:sticky; top:0; z-index:1; font-size:20px }
 #isw-cart header button, #isw-cart header button:hover { font-size:26px; padding:0 6px; color:var(--isw-blue); background:transparent }
 #isw-cart .inside { padding:18px 22px }
-#isw-cart .vouchers { display:flex; gap:8px; align-items:center; font:inherit; color:inherit; margin:0 0 14px; cursor:pointer }
+#isw-cart .options { display:flex; flex-wrap:wrap; gap:10px 24px; margin-bottom:14px }
+#isw-cart .options label { display:flex; gap:8px; align-items:center; font:inherit; color:inherit; margin:0; cursor:pointer }
 #isw-cart p { font:inherit; margin:8px 0; color:#555 }
 #isw-cart .total { background:#f5f5f5; padding:16px; flex-wrap:wrap }
 #isw-cart .total strong { display:block; font-size:23px }
 #isw-cart small, #isw-cart td a { display:block; font-size:13px; line-height:1.45 }
 #isw-cart .total b { color:#12764c; font-size:16px }
+#isw-cart .total b.extra { color:#754500 }
 #isw-cart .order { margin:16px 0; border:1px solid #d2d2d2; overflow:hidden }
 #isw-cart .order div { padding:6px 14px; overflow-wrap:anywhere }
 #isw-cart .order div:first-child { background:#f5f5f5; font-size:16px; padding:10px 14px; flex-wrap:wrap; gap:8px 14px }

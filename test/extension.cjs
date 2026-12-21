@@ -128,6 +128,11 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     assert.match(await cart.locator('.order').innerText(),/Tastatur/);
     assert.match(await cart.locator('.total').innerText(),/52,26.*inkl\. Versand/);
     assert.match(await cart.locator('.total').innerText(),/8,06.*gespart/);
+    const singleShop=cart.getByLabel('Nur ein Shop');
+    assert.ok(!await singleShop.isChecked());
+    await singleShop.check();
+    assert.match(await cart.locator('.total').innerText(),/Gleicher Preis/);
+    await singleShop.uncheck();
     assert.match(await cart.locator('.order').innerText(),/A.at/);
     assert.equal(await cart.locator('.order a:not(.isw-shop)').count(),2);
     const links=cart.locator('.order a.isw-shop');
@@ -252,6 +257,11 @@ const scenarios = [normal,offer('A.at','1.002,00','€ 1.005,99 inkl. Versand').
     await second.locator('input').nth(1).fill('45');
     await second.locator('input').nth(2).fill('2');
     await second.locator('button').click();
+    await singleShop.check();
+    assert.match(await cart.locator('.bill').innerText(),/Kein Shop.*alle ausgewählten Artikel/);
+    assert.equal(await cart.locator('.order').count(),0);
+    await singleShop.uncheck();
+    assert.equal(await cart.locator('.order').count(),3);
     assert.ok(await cart.getByRole('button',{name:'Alle öffnen (0) · A.at'}).isDisabled());
     assert.equal(await cart.locator('.open-all').count(),3);
     await Promise.all([ctx.waitForEvent('page',{timeout:6000}),

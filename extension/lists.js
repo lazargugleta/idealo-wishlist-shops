@@ -166,7 +166,11 @@ function listPanel(amazon, cache, pretty, repaint) {
       } else if (root.querySelector('dialog[open]')?.textContent.includes('Keine Anbieter mit den aktuellen Filtereinstellungen')) {
         geizhals.clear();
       } else {
-        for (const entry of items.values()) entry.offers = geizhals.get(entry.id) || [];
+        for (const entry of items.values()) {
+          entry.offers = geizhals.get(entry.id) || [];
+          // Closing the comparison must not change the snapshot and dismiss an open basket.
+          entry.seller = entry.offers[0]?.shop;
+        }
       }
     }
     const snapshot = JSON.stringify([...items.values()]);
